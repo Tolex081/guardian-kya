@@ -1,55 +1,122 @@
 @import "tailwindcss";
 
-/* Guardian KYA console palette: dark by default, hex values so exports (html2canvas) stay parseable. */
+/*
+ * Signal Bench: green-black CRT glass, graticule hairlines, one phosphor accent.
+ * Hex values only, so the passport export (html2canvas) can parse every colour.
+ * Amber and red are verdict states, never decoration.
+ */
 @theme {
-  --color-obsidian: #090d16;
-  --color-panel: #111827;
-  --color-line: #1f2937;
-  --color-line-strong: #2b3648;
-  --color-ink: #f3f4f6;
-  --color-ink-dim: #a3acb9;
-  --color-ink-faint: #7c8696;
-  --color-gold: #f59e0b;
-  --color-gold-soft: #fcd34d;
-  --color-safe: #10b981;
-  --color-caution: #f59e0b;
-  --color-danger: #f43f5e;
+  --color-ground: #0c100e;
+  --color-line: #26302b;
+  --color-line-strong: #3a463f;
+  --color-ink: #e4ece6;
+  --color-ink-dim: #a6b3ab;
+  --color-ink-faint: #85928a;
+  --color-accent: #7fe0a0;
+  --color-safe: #7fe0a0;
+  --color-caution: #e8b04a;
+  --color-danger: #f07a62;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-sofia-condensed);
+  --font-sans: var(--font-sofia);
+  --font-mono: var(--font-martian);
 }
 
 :root {
   color-scheme: dark;
+  scrollbar-color: #3a463f #0c100e;
+  accent-color: #7fe0a0;
+}
+
+html {
+  scroll-padding-top: 6rem;
 }
 
 body {
-  background-color: #090d16;
-  background-image:
-    radial-gradient(60rem 30rem at 85% -10%, rgba(245, 158, 11, 0.07), transparent 60%),
-    radial-gradient(50rem 30rem at -10% 10%, rgba(56, 189, 248, 0.04), transparent 60%);
-  background-attachment: fixed;
-  color: #f3f4f6;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background-color: #0c100e;
+  color: #e4ece6;
+  font-family: var(--font-sofia), system-ui, sans-serif;
+  font-feature-settings: "kern", "liga";
+  text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: rgba(245, 158, 11, 0.35);
+  background: #7fe0a0;
+  color: #0c100e;
 }
 
-@layer components {
-  .glass-card {
-    @apply rounded-2xl border border-line bg-panel/80 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset,0_24px_48px_-24px_rgba(0,0,0,0.6)] backdrop-blur-xl;
-  }
-
-  .console-input {
-    @apply block w-full rounded-xl border border-line-strong bg-obsidian/80 px-4 py-3 font-mono text-[13px] text-ink placeholder:text-ink-faint transition focus:border-gold/70 focus:outline-none focus:ring-2 focus:ring-gold/20;
-  }
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0c100e;
+}
+::-webkit-scrollbar-thumb {
+  background: #26302b;
+  border: 2px solid #0c100e;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a463f;
 }
 
 :focus-visible {
-  outline: 2px solid #f59e0b;
-  outline-offset: 2px;
+  outline: 1px solid #7fe0a0;
+  outline-offset: 3px;
+}
+
+input,
+textarea {
+  caret-color: #7fe0a0;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  /* Engraved instrument caps: section titles, labels on the bezel. */
+  .bezel {
+    font-family: var(--font-sofia-condensed), system-ui, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+  }
+
+  /* Engraved label above a measured value or a control group (not a readout itself). */
+  .readout-label {
+    font-family: var(--font-sofia-condensed), system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #85928a;
+  }
+
+  /* Probe input: a hairline frame on the glass, no fill. */
+  .probe-input {
+    @apply block w-full border border-line-strong bg-transparent px-4 py-3 font-mono text-[11.5px] leading-relaxed sm:text-[13px] text-ink placeholder:text-ink-faint transition-colors duration-300 ease-out-expo focus:border-accent focus:outline-none;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

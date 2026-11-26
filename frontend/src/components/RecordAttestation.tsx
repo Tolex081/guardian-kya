@@ -6,7 +6,7 @@
  * backend's EIP-712 signature, waits for the receipt and refreshes the passport + history reads.
  */
 import { useState } from "react";
-import { CheckCircle2, ExternalLink, Info, Loader2, Lock, ShieldPlus, XCircle } from "lucide-react";
+import { CheckCircle2, ExternalLink, Loader2, Lock, ShieldPlus, XCircle } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useConnection, useSwitchChain, useWriteContract } from "wagmi";
 import { simulateContract, waitForTransactionReceipt } from "wagmi/actions";
@@ -15,6 +15,8 @@ import { GUARDIAN_KYA_ABI, RISK_LEVEL_NAMES } from "@/lib/contract";
 import { EXPLORER_URL, GUARDIAN_CHAIN_ID, GUARDIAN_CHAIN_LABEL, GUARDIAN_KYA_ADDRESS, wagmiConfig } from "@/lib/wagmi";
 import { TRUST_BONUS, describeTxError, shortHex, type AuditResponse } from "@/lib/auditClient";
 import { useNowSeconds } from "@/lib/hooks";
+import { T } from "@/lib/theme";
+import { SweepButton, SweepLink } from "./Sweep";
 
 type TxState =
   | { kind: "idle" }
@@ -91,14 +93,14 @@ export function RecordAttestation({ result }: { result: AuditResponse }) {
 
   if (tx.kind === "confirmed") {
     return (
-      <div className="rounded-xl border border-safe/40 bg-safe/[0.07] p-4">
-        <p className="flex items-center gap-2 text-sm font-semibold text-safe">
+      <div className="mt-10 border-t border-safe pt-5">
+        <p className="flex items-center gap-2 bezel text-[18px] text-safe">
           <CheckCircle2 className="h-4 w-4" aria-hidden /> Attestation recorded on {GUARDIAN_CHAIN_LABEL}
         </p>
-        <p className="mt-1.5 text-sm text-ink-dim">
+        <p className="mt-2 max-w-[65ch] text-[15px] leading-relaxed text-ink-dim">
           {tx.newTrustScore !== null ? (
             <>
-              Your KYA Trust Score is now <span className="font-mono font-semibold text-ink">{tx.newTrustScore.toString()}</span>.
+              Your KYA Trust Score is now <span className="tabular font-mono text-ink">{tx.newTrustScore.toString()}</span>.
             </>
           ) : (
             "Your KYA Trust Score has been updated."
@@ -111,45 +113,33 @@ export function RecordAttestation({ result }: { result: AuditResponse }) {
   }
 
   return (
-    <div className="rounded-xl border border-gold/30 bg-gold/[0.05] p-4">
-      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Info className="h-4 w-4 text-gold" aria-hidden /> Before you sign
-      </p>
-      <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-ink-dim">
-        <li>
+    <div className="mt-10 border-t border-line-strong pt-6">
+      <h4 className="bezel text-[22px] text-ink">Before you sign</h4>
+      <ul className="mt-3 max-w-[70ch] text-[14px] leading-relaxed text-ink-dim">
+        <li className="border-t border-line py-2.5 first:border-t-0 first:pt-0">
           <span className="font-semibold text-ink">0 BNB.</span> This transaction sends no BNB and approves no tokens. You only pay the
           network gas fee, which your wallet shows before you confirm.
         </li>
-        <li>
+        <li className="border-t border-line py-2.5">
           It publicly records this <RiskWord level={level} /> verdict&apos;s hash in GuardianKYA and adds{" "}
-          <span className="font-mono text-ink">+{bonus}</span> to your public KYA Trust Score. Your first audit also mints your
+          <span className="tabular font-mono text-ink">+{bonus}</span> to your public KYA Trust Score. Your first audit also mints your
           soulbound passport.
         </li>
         {payload && (
-          <li>
-            Your wallet should show <span className="font-mono text-ink">recordAuditAttestation</span> on{" "}
-            <span className="font-mono text-ink">{shortHex(payload.contractCall.address, 8, 6)}</span>. If it shows anything else, reject it.
+          <li className="border-t border-line py-2.5">
+            Your wallet should show <span className="font-mono text-[13px] text-ink">recordAuditAttestation</span> on{" "}
+            <span className="font-mono text-[13px] text-ink">{shortHex(payload.contractCall.address, 8, 6)}</span>. If it shows anything else, reject it.
           </li>
         )}
       </ul>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
         {needsSwitch ? (
-          <button
-            type="button"
-            onClick={() => switchChain({ chainId: GUARDIAN_CHAIN_ID })}
-            disabled={switching}
-            className="rounded-lg bg-gold px-4 py-2.5 text-sm font-semibold text-obsidian transition hover:bg-gold-soft disabled:opacity-60"
-          >
+          <SweepButton variant="primary" onClick={() => switchChain({ chainId: GUARDIAN_CHAIN_ID })} disabled={switching}>
             {switching ? "Switching…" : `Switch to ${GUARDIAN_CHAIN_LABEL}`}
-          </button>
+          </SweepButton>
         ) : (
-          <button
-            type="button"
-            onClick={record}
-            disabled={Boolean(blocker) || busy}
-            className="flex items-center gap-2 rounded-lg bg-gold px-4 py-2.5 text-sm font-semibold text-obsidian shadow-[0_0_0_1px_rgba(245,158,11,0.4),0_8px_24px_-8px_rgba(245,158,11,0.55)] transition hover:bg-gold-soft disabled:cursor-not-allowed disabled:bg-[#3A3020] disabled:text-[#9C8A66] disabled:shadow-none"
-          >
+          <SweepButton variant="primary" onClick={record} disabled={Boolean(blocker) || busy}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : blocker ? <Lock className="h-4 w-4" aria-hidden /> : <ShieldPlus className="h-4 w-4" aria-hidden />}
             {tx.kind === "simulating"
               ? "Checking attestation…"
@@ -158,19 +148,19 @@ export function RecordAttestation({ result }: { result: AuditResponse }) {
                 : tx.kind === "pending"
                   ? "Waiting for block…"
                   : "Record Attestation On-Chain (0 BNB + Gas)"}
-          </button>
+          </SweepButton>
         )}
         {secondsLeft !== null && secondsLeft > 0 && !blocker && (
-          <span className="font-mono text-xs text-ink-faint">
+          <span className="tabular font-mono text-[12px] text-ink-faint">
             valid for {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
           </span>
         )}
       </div>
 
-      {blocker && <p className="mt-3 text-xs leading-relaxed text-ink-dim">{blocker}</p>}
+      {blocker && <p className="mt-3 max-w-[65ch] text-[13px] leading-relaxed text-ink-dim">{blocker}</p>}
       {tx.kind === "pending" && <TxLink hash={tx.hash} />}
       {tx.kind === "error" && (
-        <div role="alert" className="mt-3 flex items-start gap-2 text-xs text-danger">
+        <div role="alert" className="mt-3 flex items-start gap-2 text-[13px] text-danger">
           <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           <span>
             {tx.message}
@@ -188,15 +178,16 @@ function RiskWord({ level }: { level: (typeof RISK_LEVEL_NAMES)[number] }) {
 }
 
 function TxLink({ hash }: { hash: Hex }) {
-  if (!EXPLORER_URL) return <span className="mt-2 block font-mono text-xs text-ink-faint">tx {shortHex(hash, 10, 8)}</span>;
+  if (!EXPLORER_URL) return <span className="mt-2 block font-mono text-[12px] text-ink-faint">tx {shortHex(hash, 10, 8)}</span>;
   return (
-    <a
+    <SweepLink
       href={`${EXPLORER_URL}/tx/${hash}`}
       target="_blank"
       rel="noopener noreferrer"
-      className="mt-2 flex w-fit items-center gap-1.5 font-mono text-xs text-gold-soft underline-offset-4 hover:underline"
+      tone={{ rest: T.accent, hover: T.ink }}
+      className="mt-2 w-fit font-mono text-[12px]"
     >
       View on BscScan {shortHex(hash, 10, 8)} <ExternalLink className="h-3 w-3" aria-hidden />
-    </a>
+    </SweepLink>
   );
 }

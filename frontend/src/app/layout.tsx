@@ -1,15 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Martian_Mono, Sofia_Sans, Sofia_Sans_Condensed } from "next/font/google";
 import { Web3Provider } from "@/components/Web3Provider";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+/** Engraved instrument caps: headlines, section titles, controls. */
+const display = Sofia_Sans_Condensed({
+  variable: "--font-sofia-condensed",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+/** Prose: the pitch, verdict summaries, explanations. */
+const text = Sofia_Sans({
+  variable: "--font-sofia",
+  subsets: ["latin"],
+});
+
+/** Readouts only: scores, hashes, addresses, calldata, measurements. */
+const readout = Martian_Mono({
+  variable: "--font-martian",
   subsets: ["latin"],
 });
 
@@ -20,13 +28,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#090D16",
+  themeColor: "#0C100E",
   colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${display.variable} ${text.variable} ${readout.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <Web3Provider>{children}</Web3Provider>
       </body>

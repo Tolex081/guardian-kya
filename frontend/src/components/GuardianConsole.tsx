@@ -10,10 +10,12 @@ import { Search, X } from "lucide-react";
 import { useConnection } from "wagmi";
 import { getAddress, isAddress, isAddressEqual, type Address } from "viem";
 import { useAgentIdStatus } from "@/lib/hooks";
+import { T } from "@/lib/theme";
 import { useGuardianSession } from "./Web3Provider";
 import { AuditScanner } from "./AuditScanner";
 import { KyaPassportCard } from "./KyaPassportCard";
 import { AuditHistory } from "./AuditHistory";
+import { SweepButton } from "./Sweep";
 
 export function GuardianConsole() {
   const { address } = useConnection();
@@ -40,43 +42,46 @@ export function GuardianConsole() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_470px]">
+    <div className="grid gap-y-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:gap-x-12 xl:grid-cols-[minmax(0,1fr)_30rem] xl:gap-x-16">
       <div className="min-w-0">
         <AuditScanner />
       </div>
 
-      <div className="min-w-0 space-y-4">
-        <form onSubmit={submit} className="glass-card flex flex-col gap-2 p-3" role="search" aria-label="Look up a KYA profile by address">
-          <div className="flex items-center gap-2">
-            <Search className="ml-1 h-4 w-4 shrink-0 text-ink-faint" aria-hidden />
+      <div className="min-w-0 lg:border-l lg:border-line lg:pl-12 xl:pl-16">
+        <form onSubmit={submit} className="mb-10" role="search" aria-label="Look up a KYA profile by address">
+          <label htmlFor="lookup-input" className="readout-label">
+            Look up a KYA profile
+          </label>
+          <div className="mt-2 flex items-stretch">
             <input
+              id="lookup-input"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Look up a KYA profile: 0x…"
+              placeholder="0x…"
               spellCheck={false}
-              aria-label="Agent address"
-              className="min-w-0 flex-1 bg-transparent py-1.5 font-mono text-xs text-ink placeholder:text-ink-faint focus:outline-none"
+              className="probe-input min-w-0 flex-1 border-r-0 !py-2.5"
             />
-            <button type="submit" className="rounded-md bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-white/10">
-              View
-            </button>
+            <SweepButton type="submit" variant="secondary" className="shrink-0 !px-4">
+              <Search className="h-3.5 w-3.5" aria-hidden /> View
+            </SweepButton>
           </div>
           {lookup && (
-            <p className="flex items-center justify-between gap-2 px-1 text-[11px] text-ink-dim">
+            <p className="mt-2 flex items-center justify-between gap-3 text-[12px] text-ink-dim">
               <span className="truncate font-mono">Viewing {lookup}</span>
-              <button
-                type="button"
+              <SweepButton
+                variant="quiet"
+                tone={{ rest: T.accent, hover: T.ink }}
                 onClick={() => {
                   setLookup(null);
                   setDraft("");
                 }}
-                className="flex shrink-0 items-center gap-1 text-gold-soft hover:underline"
+                className="shrink-0 text-[13px]"
               >
                 <X className="h-3 w-3" aria-hidden /> {address ? "Back to my wallet" : "Clear"}
-              </button>
+              </SweepButton>
             </p>
           )}
-          {lookupError && <p className="px-1 text-[11px] text-danger">{lookupError}</p>}
+          {lookupError && <p className="mt-2 text-[13px] text-danger">{lookupError}</p>}
         </form>
 
         <KyaPassportCard address={viewed} isOwn={isOwn} demo={demoProfile} />

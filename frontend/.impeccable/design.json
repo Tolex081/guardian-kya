@@ -1,0 +1,433 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-26T15:33:02.254Z",
+  "title": "Design System: Guardian KYA",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "CRT Glass",
+        "canonical": "#0c100e",
+        "tonalRamp": [
+          "oklch(12% 0.01 155)",
+          "oklch(16% 0.01 155)",
+          "oklch(22% 0.012 155)",
+          "oklch(30% 0.014 155)",
+          "oklch(42% 0.014 155)",
+          "oklch(58% 0.012 155)",
+          "oklch(76% 0.01 155)",
+          "oklch(94% 0.006 155)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Graticule",
+        "canonical": "#26302b",
+        "tonalRamp": [
+          "oklch(15% 0.012 155)",
+          "oklch(20% 0.014 155)",
+          "oklch(28% 0.016 155)",
+          "oklch(36% 0.016 155)",
+          "oklch(48% 0.015 155)",
+          "oklch(62% 0.012 155)",
+          "oklch(78% 0.009 155)",
+          "oklch(94% 0.005 155)"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Bezel Edge",
+        "canonical": "#3a463f",
+        "tonalRamp": [
+          "oklch(15% 0.012 155)",
+          "oklch(22% 0.014 155)",
+          "oklch(30% 0.016 155)",
+          "oklch(37% 0.017 155)",
+          "oklch(48% 0.016 155)",
+          "oklch(62% 0.013 155)",
+          "oklch(78% 0.009 155)",
+          "oklch(94% 0.005 155)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Phosphor Ink",
+        "canonical": "#e4ece6",
+        "tonalRamp": [
+          "oklch(18% 0.006 155)",
+          "oklch(30% 0.008 155)",
+          "oklch(44% 0.01 155)",
+          "oklch(58% 0.012 155)",
+          "oklch(70% 0.012 155)",
+          "oklch(82% 0.01 155)",
+          "oklch(93% 0.01 155)",
+          "oklch(97% 0.005 155)"
+        ]
+      },
+      "ink-dim": {
+        "role": "neutral",
+        "displayName": "Dim Ink",
+        "canonical": "#a6b3ab",
+        "tonalRamp": [
+          "oklch(18% 0.008 155)",
+          "oklch(30% 0.012 155)",
+          "oklch(44% 0.014 155)",
+          "oklch(58% 0.016 155)",
+          "oklch(70% 0.016 155)",
+          "oklch(76% 0.016 155)",
+          "oklch(88% 0.01 155)",
+          "oklch(96% 0.005 155)"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "canonical": "#85928a",
+        "tonalRamp": [
+          "oklch(18% 0.008 155)",
+          "oklch(30% 0.012 155)",
+          "oklch(44% 0.015 155)",
+          "oklch(54% 0.016 155)",
+          "oklch(64% 0.017 155)",
+          "oklch(76% 0.014 155)",
+          "oklch(88% 0.01 155)",
+          "oklch(96% 0.005 155)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Phosphor Trace",
+        "canonical": "#7fe0a0",
+        "tonalRamp": [
+          "oklch(20% 0.04 152)",
+          "oklch(32% 0.07 152)",
+          "oklch(46% 0.1 152)",
+          "oklch(60% 0.13 152)",
+          "oklch(72% 0.14 152)",
+          "oklch(83% 0.13 152)",
+          "oklch(91% 0.07 152)",
+          "oklch(96% 0.03 152)"
+        ]
+      },
+      "safe": {
+        "role": "state",
+        "displayName": "Safe",
+        "canonical": "#7fe0a0",
+        "tonalRamp": [
+          "oklch(20% 0.04 152)",
+          "oklch(32% 0.07 152)",
+          "oklch(46% 0.1 152)",
+          "oklch(60% 0.13 152)",
+          "oklch(72% 0.14 152)",
+          "oklch(83% 0.13 152)",
+          "oklch(91% 0.07 152)",
+          "oklch(96% 0.03 152)"
+        ]
+      },
+      "caution": {
+        "role": "state",
+        "displayName": "Armed Amber",
+        "canonical": "#e8b04a",
+        "tonalRamp": [
+          "oklch(22% 0.04 78)",
+          "oklch(34% 0.07 78)",
+          "oklch(48% 0.1 78)",
+          "oklch(62% 0.12 78)",
+          "oklch(72% 0.13 78)",
+          "oklch(79% 0.14 78)",
+          "oklch(89% 0.08 78)",
+          "oklch(96% 0.03 78)"
+        ]
+      },
+      "danger": {
+        "role": "state",
+        "displayName": "Warning Coral",
+        "canonical": "#f07a62",
+        "tonalRamp": [
+          "oklch(22% 0.05 35)",
+          "oklch(34% 0.09 35)",
+          "oklch(48% 0.13 35)",
+          "oklch(60% 0.15 35)",
+          "oklch(70% 0.15 35)",
+          "oklch(80% 0.1 35)",
+          "oklch(89% 0.06 35)",
+          "oklch(96% 0.025 35)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline at xl (5.5rem), uppercase."
+      },
+      "display-md": {
+        "displayName": "Display (md)",
+        "purpose": "Hero headline from sm (4.5rem)."
+      },
+      "display-sm": {
+        "displayName": "Display (sm)",
+        "purpose": "Hero headline on phones (3.25rem)."
+      },
+      "verdict": {
+        "displayName": "Verdict",
+        "purpose": "The verdict word beside its shield icon, in its state colour."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles."
+      },
+      "headline-sm": {
+        "displayName": "Headline (sm)",
+        "purpose": "Console sub-sections: passport, history."
+      },
+      "headline-dialog": {
+        "displayName": "Dialog Headline",
+        "purpose": "The agent-skill dialog title."
+      },
+      "title-lg": {
+        "displayName": "Title (lg)",
+        "purpose": "Stage titles, 'Before you sign'."
+      },
+      "title-md": {
+        "displayName": "Title (md)",
+        "purpose": "Threat titles, wordmark."
+      },
+      "title-sm": {
+        "displayName": "Title (sm)",
+        "purpose": "Dialog sub-heads, recorded-attestation line."
+      },
+      "body-lead": {
+        "displayName": "Lead",
+        "purpose": "Hero lead and verdict summary."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose, capped at 36-65ch."
+      },
+      "body-sm": {
+        "displayName": "Body (sm)",
+        "purpose": "Dense explanations, definition rows, primary button label."
+      },
+      "label-lg": {
+        "displayName": "Control Label",
+        "purpose": "Secondary buttons, header links, dialog controls; uppercase condensed caps."
+      },
+      "label": {
+        "displayName": "Engraved Label",
+        "purpose": "Label above a measured value or a control group, faint ink, uppercase."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Menu notes, lookup status, scale legends, passport footers."
+      },
+      "readout-lg": {
+        "displayName": "Readout (lg)",
+        "purpose": "Passport trust score."
+      },
+      "readout": {
+        "displayName": "Readout",
+        "purpose": "Channel values, tabular figures."
+      },
+      "readout-sm": {
+        "displayName": "Readout (sm)",
+        "purpose": "Scan progress steps and copy fields."
+      },
+      "readout-input": {
+        "displayName": "Probe Input",
+        "purpose": "Probe input text (11.5px, 13px from sm)."
+      },
+      "readout-xs": {
+        "displayName": "Readout (xs)",
+        "purpose": "Axis numerals, severities, network status, demo indicators."
+      }
+    },
+    "shadows": [
+      {
+        "name": "menu-lift",
+        "value": "0 18px 40px -12px rgba(0,0,0,0.7)",
+        "purpose": "Dropdown menus under the connect button. Overlays only."
+      },
+      {
+        "name": "dialog-lift",
+        "value": "0 30px 80px -20px rgba(0,0,0,0.8)",
+        "purpose": "The agent-skill dialog, over a #050706 backdrop at 80%."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The one easing for the whole page."
+      },
+      {
+        "name": "sweep",
+        "value": "scaleX 0 to 1 from the left, 0.42s ease-out-expo",
+        "purpose": "Hover and focus on every button (fill) and link (1px accent underline)."
+      },
+      {
+        "name": "press",
+        "value": "scale 0.985",
+        "purpose": "Tap feedback on buttons and links."
+      },
+      {
+        "name": "state-colour",
+        "value": "0.3-0.5s ease-out-expo",
+        "purpose": "Border and text colour changes: input focus, switch, locked stages."
+      },
+      {
+        "name": "tab-underline",
+        "value": "Motion layoutId, 0.4s ease-out-expo",
+        "purpose": "Active tab underline slides between tabs."
+      },
+      {
+        "name": "signal-path-scrub",
+        "value": "GSAP ScrollTrigger, scrub 0.6, start top 70%, end bottom 55%",
+        "purpose": "The page's one scroll moment: trace draws down the rail, stages lock at top 62%. Fully drawn under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action per context; phosphor fill, ink sweeps in from the left on hover.",
+      "html": "<button class=\"ds-btn-primary\"><span class=\"ds-fill\"></span>Run AI Pre-Flight Scan</button>",
+      "css": ".ds-btn-primary { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; background: #7fe0a0; color: #0c100e; border: 0; border-radius: 0; padding: 10px 20px; font-family: 'Sofia Sans Condensed', system-ui, sans-serif; font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: transform 0.2s cubic-bezier(0.16,1,0.3,1); } .ds-btn-primary .ds-fill { position: absolute; inset: 0; z-index: -1; background: #e4ece6; transform: scaleX(0); transform-origin: left; transition: transform 0.42s cubic-bezier(0.16,1,0.3,1); } .ds-btn-primary:hover .ds-fill, .ds-btn-primary:focus-visible .ds-fill { transform: scaleX(1); } .ds-btn-primary:focus-visible { outline: 1px solid #7fe0a0; outline-offset: 3px; } .ds-btn-primary:active { transform: scale(0.985); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Hairline-framed action; a 10% accent tint sweeps in and the frame turns accent.",
+      "html": "<button class=\"ds-btn-secondary\"><span class=\"ds-fill\"></span>Connect Wallet</button>",
+      "css": ".ds-btn-secondary { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; background: transparent; color: #e4ece6; border: 1px solid #3a463f; border-radius: 0; padding: 8px 16px; font-family: 'Sofia Sans Condensed', system-ui, sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: border-color 0.42s cubic-bezier(0.16,1,0.3,1), transform 0.2s; } .ds-btn-secondary .ds-fill { position: absolute; inset: 0; z-index: -1; background: rgba(127,224,160,0.10); transform: scaleX(0); transform-origin: left; transition: transform 0.42s cubic-bezier(0.16,1,0.3,1); } .ds-btn-secondary:hover, .ds-btn-secondary:focus-visible { border-color: #7fe0a0; } .ds-btn-secondary:hover .ds-fill, .ds-btn-secondary:focus-visible .ds-fill { transform: scaleX(1); } .ds-btn-secondary:focus-visible { outline: 1px solid #7fe0a0; outline-offset: 3px; } .ds-btn-secondary:active { transform: scale(0.985); }"
+    },
+    {
+      "name": "Quiet Link",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Text link or quiet button; a 1px accent underline sweeps in from the left.",
+      "html": "<a href=\"#\" class=\"ds-link-quiet\">Add the agent skill to Claude or OpenClaw</a>",
+      "css": ".ds-link-quiet { position: relative; display: inline-flex; align-items: center; padding: 4px 0; color: #a6b3ab; text-decoration: none; font-family: 'Sofia Sans', system-ui, sans-serif; font-size: 15px; transition: color 0.42s cubic-bezier(0.16,1,0.3,1); } .ds-link-quiet::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: #7fe0a0; transform: scaleX(0); transform-origin: left; transition: transform 0.42s cubic-bezier(0.16,1,0.3,1); } .ds-link-quiet:hover, .ds-link-quiet:focus-visible { color: #e4ece6; } .ds-link-quiet:hover::after, .ds-link-quiet:focus-visible::after { transform: scaleX(1); } .ds-link-quiet:focus-visible { outline: 1px solid #7fe0a0; outline-offset: 3px; }"
+    },
+    {
+      "name": "Probe Input",
+      "kind": "input",
+      "refersTo": "input-probe",
+      "description": "Hairline frame on the glass, mono text, frame turns accent on focus.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Look up a KYA profile</span><input class=\"ds-input-probe\" placeholder=\"0x…\" /></label>",
+      "css": ".ds-field { display: block; } .ds-label { display: block; margin-bottom: 8px; font-family: 'Sofia Sans Condensed', system-ui, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: #85928a; } .ds-input-probe { display: block; width: 100%; background: transparent; border: 1px solid #3a463f; border-radius: 0; padding: 12px 16px; font-family: 'Martian Mono', ui-monospace, monospace; font-size: 13px; line-height: 1.625; color: #e4ece6; caret-color: #7fe0a0; transition: border-color 0.3s cubic-bezier(0.16,1,0.3,1); } .ds-input-probe::placeholder { color: #85928a; } .ds-input-probe:focus { outline: none; border-color: #7fe0a0; }"
+    },
+    {
+      "name": "Target Tabs",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Condensed-caps tabs on a bottom hairline; active tab carries a 2px accent underline.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" aria-selected=\"true\">Smart Contract</button><button class=\"ds-tab\">skill.md / Prompt File</button><button class=\"ds-tab\">Raw Calldata</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 32px; border-bottom: 1px solid #26302b; } .ds-tab { position: relative; background: none; border: 0; padding: 4px 0 12px; font-family: 'Sofia Sans Condensed', system-ui, sans-serif; font-weight: 600; font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: #a6b3ab; cursor: pointer; transition: color 0.42s cubic-bezier(0.16,1,0.3,1); } .ds-tab::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: #7fe0a0; transform: scaleX(0); transform-origin: left; transition: transform 0.42s cubic-bezier(0.16,1,0.3,1); } .ds-tab:hover { color: #e4ece6; } .ds-tab:hover::after { transform: scaleX(1); } .ds-tab[aria-selected='true'] { color: #e4ece6; } .ds-tab[aria-selected='true']::after { height: 2px; transform: scaleX(1); } .ds-tab:focus-visible { outline: 1px solid #7fe0a0; outline-offset: 3px; }"
+    },
+    {
+      "name": "Header Rail",
+      "kind": "nav",
+      "description": "Sticky rail on the ground with a bottom hairline; wordmark left, quiet links and network readout right.",
+      "html": "<header class=\"ds-rail\"><span class=\"ds-wordmark\">Guardian KYA</span><nav class=\"ds-rail-nav\"><a href=\"#\" class=\"ds-rail-link\">Agent Skill</a><span class=\"ds-net\"><i></i>BNB Smart Chain</span></nav></header>",
+      "css": ".ds-rail { display: flex; align-items: center; gap: 32px; padding: 12px 20px; background: #0c100e; border-bottom: 1px solid #26302b; } .ds-wordmark { font-family: 'Sofia Sans Condensed', system-ui, sans-serif; font-weight: 600; font-size: 19px; letter-spacing: 0.1em; text-transform: uppercase; color: #e4ece6; } .ds-rail-nav { margin-left: auto; display: flex; align-items: center; gap: 24px; } .ds-rail-link { position: relative; padding: 4px 0; color: #a6b3ab; text-decoration: none; font-family: 'Sofia Sans Condensed', system-ui, sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; transition: color 0.42s cubic-bezier(0.16,1,0.3,1); } .ds-rail-link::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: #7fe0a0; transform: scaleX(0); transform-origin: left; transition: transform 0.42s cubic-bezier(0.16,1,0.3,1); } .ds-rail-link:hover { color: #e4ece6; } .ds-rail-link:hover::after { transform: scaleX(1); } .ds-net { display: flex; align-items: center; gap: 8px; font-family: 'Martian Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #a6b3ab; } .ds-net i { display: inline-block; width: 6px; height: 6px; background: #7fe0a0; }"
+    },
+    {
+      "name": "Ruled Definition Row",
+      "kind": "custom",
+      "description": "The system's list form: term column beside prose, ruled by a top hairline, no box.",
+      "html": "<dl class=\"ds-rows\"><div class=\"ds-row\"><dt>Signed verdict</dt><dd>Every report is hashed and signed (EIP-712) so anyone can verify it later.</dd></div><div class=\"ds-row\"><dt>0 BNB attestation</dt><dd>Record the verdict yourself. Gas only, no approvals, no custody.</dd></div></dl>",
+      "css": ".ds-rows { margin: 0; } .ds-row { display: grid; grid-template-columns: 11.5rem minmax(0,1fr); gap: 24px; padding: 14px 0; border-top: 1px solid #26302b; } .ds-row dt { font-family: 'Sofia Sans Condensed', system-ui, sans-serif; font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: #e4ece6; } .ds-row dd { margin: 0; max-width: 58ch; font-family: 'Sofia Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.625; color: #a6b3ab; }"
+    },
+    {
+      "name": "Channel Readout",
+      "kind": "custom",
+      "description": "Measurements row under the graticule: engraved label, mono value, verdict word in its state colour.",
+      "html": "<dl class=\"ds-readout\"><div><dt><i class=\"ds-solid\"></i>CH1 Static</dt><dd>62</dd></div><div><dt><i class=\"ds-dash\"></i>CH2 AI judge</dt><dd class=\"ds-dim\">18</dd></div><div><dt>Verdict = max()</dt><dd>62 <span class=\"ds-caution\">Caution</span></dd></div></dl>",
+      "css": ".ds-readout { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #26302b; margin: 0; } .ds-readout > div { padding: 12px 16px 0; } .ds-readout > div + div { border-left: 1px solid #26302b; } .ds-readout dt { display: flex; align-items: center; gap: 8px; font-family: 'Sofia Sans Condensed', system-ui, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: #85928a; } .ds-solid { display: inline-block; width: 16px; height: 2px; background: #7fe0a0; } .ds-dash { display: inline-block; width: 16px; border-top: 1px dashed #a6b3ab; } .ds-readout dd { margin: 4px 0 0; font-family: 'Martian Mono', ui-monospace, monospace; font-size: 24px; font-variant-numeric: tabular-nums; color: #e4ece6; } .ds-readout dd.ds-dim { color: #a6b3ab; } .ds-caution { font-family: 'Sofia Sans Condensed', system-ui, sans-serif; font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: #e8b04a; }"
+    },
+    {
+      "name": "Verdict Badge",
+      "kind": "chip",
+      "description": "State word with shield icon in its verdict colour; never colour alone.",
+      "html": "<span class=\"ds-verdict ds-danger\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m14.5 9.5-5 5\"/><path d=\"m9.5 9.5 5 5\"/></svg>DANGER <b>84</b></span>",
+      "css": ".ds-verdict { display: inline-flex; align-items: center; gap: 6px; font-family: 'Martian Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; } .ds-verdict b { font-weight: 400; color: #a6b3ab; font-variant-numeric: tabular-nums; } .ds-danger { color: #f07a62; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Signal Bench",
+    "overview": "Guardian KYA is drawn as a bench oscilloscope. A scan target is a probed signal; the static scan and the AI judge are two channels on one graticule, and the verdict is the trace locking at the higher of the two. The page is green-black CRT glass with graticule hairlines as its only structure, phosphor-tinted ink, and one calm phosphor accent that marks the live trace and the primary action.\n\nStructure comes from space, type and thin lines. Sections are separated by a single full-width hairline, content sits in a 12-column field on the glass, and lists are ruled rows rather than cards. Nothing sits on a fill: no panels, no glass cards, no gradients, no glow halos. Type does the hierarchy work: engraved condensed caps for everything that names a thing, a humanist sans for prose, and a monospace reserved for values that are measured.\n\nMotion has one grammar, the sweep: every button and link answers hover left to right, the way a trace crosses the screen. The page carries exactly one scroll-driven moment, the signal path down \"How a check runs\", where each stage locks as the trace reaches it.",
+    "keyCharacteristics": [
+      "One dark theme, one accent (phosphor green); amber and red exist only as labelled verdict states.",
+      "Hairline rules (1px) are the only structural device; no filled containers behind sections.",
+      "Square corners everywhere (0px).",
+      "Sofia Sans Condensed caps for display and labels, Sofia Sans for prose, Martian Mono for readouts only.",
+      "The sweep on every interactive element; one GSAP scroll moment per page."
+    ],
+    "rules": [
+      {
+        "name": "The One Phosphor Rule",
+        "body": "There is one accent. A second hue on screen must be a verdict or a warning, never decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Labelled State Rule",
+        "body": "Amber and red never appear without a word (SAFE / CAUTION / DANGER, a severity, an error message) and, for verdicts, a shield icon. Colour alone never carries state.",
+        "section": "colors"
+      },
+      {
+        "name": "The Hex Export Rule",
+        "body": "Colours are plain hex in globals.css and mirrored in src/lib/theme.ts. Anything exported as an image (the KYA passport via html2canvas) or tweened by Motion reads the T hex values inline, because html2canvas cannot parse oklch().",
+        "section": "colors"
+      },
+      {
+        "name": "The Measured-Only Mono Rule",
+        "body": "Martian Mono is for values a machine produced: scores, hashes, addresses, calldata, code, measurements. Never for headings or prose.",
+        "section": "typography"
+      },
+      {
+        "name": "The Engraved Caps Rule",
+        "body": "Everything that names a thing (headings, buttons, labels) is Sofia Sans Condensed in uppercase with tracking (0.08-0.1em, tighter at display size). Prose is never set in caps.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Glass Rule",
+        "body": "Nothing in the page flow casts a shadow or sits on a fill. Only overlays that float above the page lift.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do organise with space, type and 1px hairlines in Graticule (line) or Bezel Edge (line-strong).",
+      "Do keep every surface on CRT Glass (ground) and every corner square (0px).",
+      "Do give every button and link the sweep: left-to-right fill or underline, 0.42s, cubic-bezier(0.16, 1, 0.3, 1).",
+      "Do set measured values (scores, hashes, addresses, calldata) in Martian Mono with tabular figures.",
+      "Do pair every verdict colour with its word, and verdicts with a shield icon.",
+      "Do read colours from src/lib/theme.ts (T) in anything html2canvas exports or Motion tweens.",
+      "Do keep one scroll-driven moment per page, with a fully drawn reduced-motion state."
+    ],
+    "donts": [
+      "Don't use gradients.",
+      "Don't put sections or lists in filled boxes or card grids; the passport card is the one framed object because it is exported as an image.",
+      "Don't add a second accent hue, or use amber or red as decoration.",
+      "Don't round corners or add glow halos around the accent.",
+      "Don't use Martian Mono for headings or prose, or set prose in caps.",
+      "Don't add shadows to anything in the page flow; only floating overlays lift."
+    ]
+  }
+}

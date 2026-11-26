@@ -4,13 +4,15 @@
  * Audit history for one known address, read straight from GuardianKYA.getAgentAudits.
  * The contract returns records oldest-first, so we read the total first and fetch the latest 10.
  */
-import { Copy, History, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Copy, Loader2 } from "lucide-react";
 import { useReadContract } from "wagmi";
 import type { Address, Hex } from "viem";
 import { GUARDIAN_KYA_ABI, RISK_LEVEL_NAMES, TARGET_TYPE_NAMES, type RiskLevelName, type TargetTypeName } from "@/lib/contract";
 import { GUARDIAN_CHAIN_ID, GUARDIAN_KYA_ADDRESS } from "@/lib/wagmi";
 import { shortHex } from "@/lib/auditClient";
 import { RiskBadge } from "./RiskBadge";
+import { SweepButton } from "./Sweep";
 
 const PAGE = 10n;
 
@@ -33,6 +35,22 @@ const TYPE_LABEL: Record<TargetTypeName, string> = { CONTRACT: "Contract", SKILL
 
 export function AuditHistory({ address, demo }: { address: Address | undefined; demo: boolean }) {
   const enabled = !demo && Boolean(address && GUARDIAN_KYA_ADDRESS);
+  const [copied, setCopied] = useState<Hex | null>(null);
+
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(null), 1600);
+    return () => clearTimeout(t);
+  }, [copied]);
+
+  async function copyHash(hash: Hex) {
+    try {
+      await navigator.clipboard.writeText(hash);
+      setCopied(hash);
+    } catch {
+      setCopied(null);
+    }
+  }
 
   const count = useReadContract({
     address: GUARDIAN_KYA_ADDRESS,
@@ -70,58 +88,62 @@ export function AuditHistory({ address, demo }: { address: Address | undefined; 
   const failed = enabled && (count.isError || audits.isError);
 
   return (
-    <section aria-labelledby="history-title" className="glass-card overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-        <h2 id="history-title" className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">
-          <History className="h-5 w-5 text-gold" aria-hidden /> Verified Audit History
+    <section aria-labelledby="history-title" className="border-t border-line pt-12">
+      <span aria-live="polite" className="sr-only">
+        {copied ? "Target hash copied" : ""}
+      </span>
+      <div className="flex flex-wrap items-baseline justify-between gap-3 pb-4">
+        <h2 id="history-title" className="bezel text-[1.75rem] leading-none text-ink">
+          Verified Audit History
         </h2>
-        <span className="text-xs text-ink-faint">
+        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
           {demo ? "Demo data" : enabled ? `Latest ${rows.length} of ${total.toString()} on-chain` : ""}
         </span>
       </div>
 
       {!demo && !address ? (
-        <p className="px-5 py-8 text-center text-sm text-ink-dim">Connect your wallet or look up an address to see its recorded audits.</p>
+        <p className="border-y border-line py-8 text-[15px] text-ink-dim">Connect your wallet or look up an address to see its recorded audits.</p>
       ) : !demo && !GUARDIAN_KYA_ADDRESS ? (
-        <p className="px-5 py-8 text-center text-sm text-ink-dim">GuardianKYA is not deployed on this environment yet, so there is no on-chain history to read.</p>
+        <p className="border-y border-line py-8 text-[15px] text-ink-dim">GuardianKYA is not deployed on this environment yet, so there is no on-chain history to read.</p>
       ) : loading ? (
-        <div className="flex justify-center py-10 text-ink-dim">
+        <div className="flex justify-center border-y border-line py-10 text-ink-dim">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
         </div>
       ) : failed ? (
-        <p className="px-5 py-8 text-center text-sm text-danger">Could not read audit history from GuardianKYA. Retry in a moment.</p>
+        <p className="border-y border-line py-8 text-[15px] text-danger">Could not read audit history from GuardianKYA. Retry in a moment.</p>
       ) : rows.length === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-ink-dim">No verified audits recorded for this address yet.</p>
+        <p className="border-y border-line py-8 text-[15px] text-ink-dim">No verified audits recorded for this address yet.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-sm">
+          <table className="w-full min-w-[560px] border-y border-line text-left text-sm">
             <thead>
-              <tr className="text-[11px] uppercase tracking-[0.14em] text-ink-faint">
-                <th scope="col" className="px-5 py-2.5 font-medium">Target hash</th>
-                <th scope="col" className="px-3 py-2.5 font-medium">Type</th>
-                <th scope="col" className="px-3 py-2.5 font-medium">Verdict</th>
-                <th scope="col" className="px-5 py-2.5 text-right font-medium">Recorded</th>
+              <tr className="readout-label border-b border-line-strong">
+                <th scope="col" className="py-3 pr-3 font-normal">Target hash</th>
+                <th scope="col" className="px-3 py-3 font-normal">Type</th>
+                <th scope="col" className="px-3 py-3 font-normal">Verdict</th>
+                <th scope="col" className="py-3 pl-3 text-right font-normal">Recorded</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {rows.map((r, i) => (
-                <tr key={`${r.targetHash}-${r.timestamp}-${i}`} className="hover:bg-white/[0.02]">
-                  <td className="px-5 py-3">
-                    <button
-                      type="button"
-                      onClick={() => void navigator.clipboard?.writeText(r.targetHash)}
+                <tr key={`${r.targetHash}-${r.timestamp}-${i}`}>
+                  <td className="py-3.5 pr-3">
+                    <SweepButton
+                      variant="quiet"
+                      onClick={() => void copyHash(r.targetHash)}
                       title={`Copy ${r.targetHash}`}
-                      className="group flex items-center gap-1.5 font-mono text-xs text-ink-dim hover:text-ink"
+                      aria-label={`Copy target hash ${r.targetHash}`}
+                      className="font-mono text-[12px]"
                     >
                       {shortHex(r.targetHash, 10, 8)}
-                      <Copy className="h-3 w-3 opacity-0 transition group-hover:opacity-100" aria-hidden />
-                    </button>
+                      {copied === r.targetHash ? <Check className="h-3 w-3 text-accent" aria-hidden /> : <Copy className="h-3 w-3" aria-hidden />}
+                    </SweepButton>
                   </td>
-                  <td className="px-3 py-3 text-xs text-ink-dim">{TYPE_LABEL[r.targetType]}</td>
-                  <td className="px-3 py-3">
+                  <td className="px-3 py-3.5 text-[13px] text-ink-dim">{TYPE_LABEL[r.targetType]}</td>
+                  <td className="px-3 py-3.5">
                     <RiskBadge level={r.riskLevel} score={r.riskScore} />
                   </td>
-                  <td className="px-5 py-3 text-right font-mono text-xs text-ink-dim">
+                  <td className="tabular py-3.5 pl-3 text-right font-mono text-[12px] text-ink-dim">
                     <time dateTime={new Date(r.timestamp * 1000).toISOString()}>{formatTime(r.timestamp)}</time>
                   </td>
                 </tr>

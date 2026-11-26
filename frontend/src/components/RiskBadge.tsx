@@ -1,64 +1,73 @@
 import { ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
 import type { RiskLevelName } from "@/lib/contract";
+import { T } from "@/lib/theme";
 
-export const RISK_STYLE: Record<RiskLevelName, { text: string; ring: string; bg: string; hex: string; label: string }> = {
-  SAFE: { text: "text-safe", ring: "border-safe/45", bg: "bg-safe/10", hex: "#10B981", label: "SAFE" },
-  CAUTION: { text: "text-caution", ring: "border-caution/45", bg: "bg-caution/10", hex: "#F59E0B", label: "CAUTION" },
-  DANGER: { text: "text-danger", ring: "border-danger/50", bg: "bg-danger/10", hex: "#F43F5E", label: "DANGER" },
+export const RISK_STYLE: Record<RiskLevelName, { text: string; hex: string; label: string }> = {
+  SAFE: { text: "text-safe", hex: T.safe, label: "SAFE" },
+  CAUTION: { text: "text-caution", hex: T.caution, label: "CAUTION" },
+  DANGER: { text: "text-danger", hex: T.danger, label: "DANGER" },
 };
 
 const ICON = { SAFE: ShieldCheck, CAUTION: ShieldAlert, DANGER: ShieldX } as const;
 
+/** Verdict word with its icon, so the state never relies on colour alone. */
 export function RiskBadge({ level, score, size = "sm" }: { level: RiskLevelName; score?: number; size?: "sm" | "lg" }) {
   const s = RISK_STYLE[level];
   const Icon = ICON[level];
   if (size === "lg") {
     return (
-      <span className={`inline-flex items-center gap-2.5 rounded-xl border ${s.ring} ${s.bg} px-4 py-2 ${s.text}`}>
-        <Icon className="h-6 w-6" aria-hidden />
-        <span className="text-2xl font-bold tracking-[0.12em]">{s.label}</span>
+      <span className={`inline-flex items-center gap-3 ${s.text}`}>
+        <Icon className="h-8 w-8" strokeWidth={1.5} aria-hidden />
+        <span className="bezel text-[3.5rem] leading-none tracking-[0.06em]">{s.label}</span>
       </span>
     );
   }
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-md border ${s.ring} ${s.bg} px-2 py-0.5 text-[11px] font-semibold tracking-wide ${s.text}`}>
-      <Icon className="h-3 w-3" aria-hidden />
+    <span className={`inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] ${s.text}`}>
+      <Icon className="h-3.5 w-3.5" aria-hidden />
       {s.label}
-      {score !== undefined && <span className="font-mono font-medium opacity-80">{score}</span>}
+      {score !== undefined && <span className="tabular text-ink-dim">{score}</span>}
     </span>
   );
 }
 
-/** Semicircular 0–100 risk gauge with the analyzer's level thresholds (30 / 70) marked. */
-export function RiskGauge({ score, level }: { score: number; level: RiskLevelName }) {
+/**
+ * The score measured on a 0–100 graticule: ten divisions, the analyzer's thresholds (30 / 70)
+ * marked, the trace drawn up to the score and locked there.
+ */
+export function RiskScale({ score, level }: { score: number; level: RiskLevelName }) {
   const clamped = Math.max(0, Math.min(100, score));
   const color = RISK_STYLE[level].hex;
-  const tick = (pct: number) => {
-    const a = Math.PI * (1 - pct / 100);
-    return { x1: 60 + 44 * Math.cos(a), y1: 62 - 44 * Math.sin(a), x2: 60 + 37 * Math.cos(a), y2: 62 - 37 * Math.sin(a) };
-  };
   return (
-    <div className="relative w-[168px]" role="img" aria-label={`Risk score ${clamped} out of 100`}>
-      <svg viewBox="0 0 120 70" className="w-full">
-        <path d="M10 62 A50 50 0 0 1 110 62" fill="none" stroke="#1F2937" strokeWidth="9" strokeLinecap="round" />
-        <path
-          d="M10 62 A50 50 0 0 1 110 62"
-          fill="none"
+    <div role="img" aria-label={`Risk score ${clamped} out of 100, ${RISK_STYLE[level].label}`} className="w-full">
+      <div className="flex items-baseline justify-between">
+        <span className="readout-label">Risk / 100</span>
+        <span className="tabular font-mono text-[13px] text-ink">{clamped}</span>
+      </div>
+      <svg viewBox="0 0 400 40" preserveAspectRatio="none" className="mt-2 block h-10 w-full">
+        {Array.from({ length: 11 }, (_, i) => (
+          <line key={i} x1={i * 40} x2={i * 40} y1={i % 5 === 0 ? 4 : 12} y2={36} stroke={T.line} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        ))}
+        <line x1={0} x2={400} y1={36} y2={36} stroke={T.lineStrong} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        {[30, 70].map((p) => (
+          <line key={p} x1={p * 4} x2={p * 4} y1={0} y2={40} stroke={T.inkFaint} strokeWidth={1} strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
+        ))}
+        <line
+          x1={0}
+          x2={clamped * 4}
+          y1={22}
+          y2={22}
           stroke={color}
-          strokeWidth="9"
-          strokeLinecap="round"
-          pathLength={100}
-          strokeDasharray={`${Math.max(clamped, 0.5)} 100`}
-          className="motion-safe:transition-[stroke-dasharray] motion-safe:duration-700"
+          strokeWidth={3}
+          vectorEffect="non-scaling-stroke"
+          className="motion-safe:transition-[x2] motion-safe:duration-700"
         />
-        {[30, 70].map((p) => {
-          const t = tick(p);
-          return <line key={p} {...t} stroke="#4B5563" strokeWidth="1.4" />;
-        })}
+        <line x1={clamped * 4} x2={clamped * 4} y1={10} y2={34} stroke={color} strokeWidth={2} vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center">
-        <span className="font-mono text-4xl font-semibold leading-none text-ink">{clamped}</span>
-        <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.2em] text-ink-faint">Risk / 100</span>
+      <div className="bezel mt-1.5 grid grid-cols-[30fr_40fr_30fr] text-[12px] font-medium tracking-[0.08em]">
+        <span className={level === "SAFE" ? "text-safe" : "text-ink-faint"}>Safe 0–29</span>
+        <span className={`text-center ${level === "CAUTION" ? "text-caution" : "text-ink-faint"}`}>Caution 30–69</span>
+        <span className={`text-right ${level === "DANGER" ? "text-danger" : "text-ink-faint"}`}>Danger 70+</span>
       </div>
     </div>
   );

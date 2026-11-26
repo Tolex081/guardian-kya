@@ -40,3 +40,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# impeccable working files (screenshots, scratch)
+/.impeccable/review/
+/.impeccable/reference/
+/.impeccable/questions/
+/.impeccable/mocks/
+/.impeccable/hook.cache.json
