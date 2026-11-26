@@ -1,0 +1,30 @@
+{
+  "name": "@guardian-kya/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Guardian KYA - On-chain pre-flight risk auditor & soulbound KYA reputation protocol (BNB Smart Chain)",
+  "license": "MIT",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "clean": "hardhat clean",
+    "deploy:testnet": "hardhat run scripts/deploy.ts --network bscTestnet",
+    "deploy:mainnet": "hardhat run scripts/deploy.ts --network bsc",
+    "flatten": "hardhat flatten contracts/GuardianKYA.sol > GuardianKYA.flat.sol",
+    "test:mainnet-lock": "node -e \"process.env.HARDHAT_CHAIN_ID='56';require('child_process').execSync('npx hardhat test test/MainnetLock.test.ts',{stdio:'inherit'})\""
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@types/chai": "^4.3.20",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.20.7",
+    "chai": "^4.5.0",
+    "dotenv": "^18.0.10",
+    "hardhat": "^2.30.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.6.1"
+  }
+}
