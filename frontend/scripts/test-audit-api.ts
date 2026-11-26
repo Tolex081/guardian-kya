@@ -258,6 +258,23 @@ async function main() {
     }
   }
 
+  // (e2) Demo Mode: report only, never a signature, works without an address or an Agent ID
+  console.log("\n(e2) Demo Mode");
+  {
+    const { status, json } = await postAudit({ demo: true, targetType: "CALLDATA", targetInput: UNLIMITED_APPROVE });
+    if (status === 403 && json.error?.code === "DEMO_DISABLED") {
+      console.log("  - skipped: server runs with DEMO_MODE_ENABLED=false");
+    } else {
+      check("demo without address → 200 with report", status === 200 && json.report?.riskLevel === "DANGER", `${status} ${json.error?.code}`);
+      check("demo never returns a signature", json.signature === null && json.attestationPayload === null);
+      check("demo attestationError is DEMO_MODE", json.attestationError?.code === "DEMO_MODE");
+      const noId = await postAudit({ demo: true, agentAddress: NO_ID_AGENT, targetType: "CONTRACT", targetInput: WBNB });
+      check("demo with a no-Agent-ID wallet → 200, unsigned", noId.status === 200 && noId.json.signature === null, `${noId.status}`);
+    }
+    const noAddr = await postAudit({ targetType: "CONTRACT", targetInput: WBNB });
+    check("non-demo without address → 400", noAddr.status === 400 && noAddr.json.error?.code === "INVALID_AGENT_ADDRESS");
+  }
+
   // (f) Input validation & SSRF
   console.log("\n(f) Validation & SSRF");
   {

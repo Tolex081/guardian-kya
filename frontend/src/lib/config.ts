@@ -59,4 +59,15 @@ export const serverConfig = {
   get rateLimitPerMinute(): number {
     return Number(env("AUDIT_RATE_LIMIT_PER_MINUTE") ?? "10");
   },
+  /**
+   * Demo Mode lets visitors without a .ai Agent ID run the scanner. Demo requests skip the
+   * Agent ID gate but NEVER receive an attestation signature, so nothing can be recorded on-chain.
+   * They have their own, stricter per-IP limit because they still spend RPC calls and LLM tokens.
+   */
+  get demoModeEnabled(): boolean {
+    return env("DEMO_MODE_ENABLED") !== "false";
+  },
+  get demoRateLimitPerMinute(): number {
+    return Number(env("DEMO_RATE_LIMIT_PER_MINUTE") ?? "5");
+  },
 };

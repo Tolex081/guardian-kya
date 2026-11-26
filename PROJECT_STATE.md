@@ -2,7 +2,7 @@
 
 > **Guardian KYA ("Know Your Agent")**: an on-chain pre-flight risk auditor and soulbound KYA reputation protocol on BNB Smart Chain (chainId 56).
 > Hackathon: Binance Wallet & BNB Chain Agent ID Hackathon. **Submission deadline 2026-12-09 08:00 UTC.**
-> Last updated: 2026-11-26 (end of Phase 2).
+> Last updated: 2026-11-26 (end of Phase 3).
 
 ## Compliance rules (never violate)
 1. No Binance/BNB brand impersonation. The project name is `Guardian KYA`, the NFT name is `Guardian KYA Passport`, and the symbol is `GKYA`.
@@ -16,7 +16,8 @@
 |---|---|---|
 | 1 | `GuardianKYA.sol`, mock, tests, deploy script | Done. 36 tests pass, plus 1 mainnet-lock test (`npm run test:mainnet-lock`) |
 | 2 | Audit API in `/frontend` (Next.js): static pre-scanner, AI judge, EIP-712 signer | Done. `npm run test:api` passes 60/60, including an on-chain submit on a local Hardhat node |
-| 3 | Frontend dApp UI (`/frontend`) | Next |
+| 3 | dApp UI in `/frontend`: wallet, scanner, verdict, attestation, passport card, history | Done. tsc, eslint and `next build` are clean. Browser-verified in Demo Mode and with a mock injected wallet. The on-chain write path has **not** been run from the UI (see "Phase 3 verification") |
+| 4 | Deploy (testnet, then mainnet), BscScan verify, Vercel, real LLM key | Next |
 
 Not done yet: no testnet/mainnet deployment of GuardianKYA, no BscScan verification, no Vercel deployment, and the LLM path has not run against a real key (see "Phase 2 verification").
 
@@ -26,7 +27,9 @@ guardian/
 ├── PROJECT_STATE.md            <- this file
 ├── .gitignore
 ├── .claude/launch.json         <- dev-server preview config ("frontend")
-├── frontend/                   <- Next.js 16 App Router + TS + Tailwind 4 (API now, dApp in Phase 3)
+├── frontend/                   <- Next.js 16 App Router + TS + Tailwind 4 (API + dApp)
+│   ├── src/app/{layout,page}.tsx, globals.css  <- dark console theme, page shell
+│   ├── src/components/         <- dApp UI (see "Phase 3: dApp UI")
 │   ├── src/app/api/audit/route.ts            POST /api/audit
 │   ├── src/app/api/agent/[address]/route.ts  GET  /api/agent/[address]
 │   ├── src/lib/contract.ts     <- ABI re-export, enums, EIP-712 constants, Agent ID address
@@ -35,7 +38,9 @@ guardian/
 │   ├── src/lib/aiAuditor.ts    <- LLM judge + deterministic fallback
 │   ├── src/lib/attestation.ts  <- Agent ID gate, nonces(), EIP-712 signing
 │   ├── src/lib/safeFetch.ts    <- SSRF-hardened fetch for skill.md URLs
-│   ├── src/lib/{rpc,config,rateLimit,wagmi}.ts
+│   ├── src/lib/{rpc,config,rateLimit}.ts
+│   ├── src/lib/wagmi.ts        <- client chain/contract config (injected connectors only)
+│   ├── src/lib/{auditClient,hooks,presets}.ts  <- client API types, tx-error decoding, Agent ID hook, scanner presets
 │   ├── scripts/test-audit-api.ts  <- integration test (`npm run test:api`)
 │   ├── scripts/sync-abi.mjs
 │   ├── .env.example
@@ -264,7 +269,11 @@ Errors: 400 `INVALID_ADDRESS`, 503 `CONTRACT_NOT_CONFIGURED`, 502 `RPC_UNAVAILAB
 | `LLM_TIMEOUT_MS` | | `45000` | Keep it below the route's `maxDuration` (60 s) |
 | `AUDIT_RATE_LIMIT_PER_MINUTE` | | `10` | Per IP, per instance |
 | `DEV_SKIP_AGENT_ID_CHECK` | | `false` | Ignored when `NODE_ENV=production`. On-chain still reverts with `NoAgentIDHeld()` |
-| `NEXT_PUBLIC_BSC_RPC_URL`, `NEXT_PUBLIC_GUARDIAN_KYA_ADDRESS` | Phase 3 | | Client side |
+| `DEMO_MODE_ENABLED` | | `true` | Allows report-only scans with `demo: true` (see "Demo Mode") |
+| `DEMO_RATE_LIMIT_PER_MINUTE` | | `5` | Per IP, per instance, separate from the normal limit. Local `.env.local` uses 60 |
+| `NEXT_PUBLIC_GUARDIAN_KYA_ADDRESS` | for on-chain UI | – | Must equal `GUARDIAN_KYA_ADDRESS`. Empty means the passport and history show a "not deployed" state |
+| `NEXT_PUBLIC_GUARDIAN_CHAIN_ID` | | `56` | Must equal `GUARDIAN_CHAIN_ID`. 97 and 31337 are also supported (31337 registers the Hardhat chain) |
+| `NEXT_PUBLIC_BSC_RPC_URL`, `NEXT_PUBLIC_BSC_TESTNET_RPC_URL`, `NEXT_PUBLIC_LOCAL_RPC_URL` | | public RPCs | Client reads |
 
 The local `frontend/.env.local` (gitignored) currently holds a **throwaway dev signer key** generated on 2026-11-26. Generate a fresh key for testnet and mainnet, deploy with its address, and never reuse a funded wallet.
 
@@ -285,14 +294,45 @@ The local `frontend/.env.local` (gitignored) currently holds a **throwaway dev s
 - The rate limiter lives in memory per serverless instance. Put Vercel WAF or Upstash in front for production.
 - Source heuristics are regex and brace-matching approximations. The AI judge and the reader are the second line of defense.
 - Honeypot detection is static only (no sell simulation).
-- Reports are not persisted. If the UI needs to show old reports, pin them (IPFS/Arweave) in Phase 3. `summaryHash` stays verifiable either way.
+- Reports are not persisted. If the UI needs to show old reports, pin them (IPFS/Arweave). For now the UI offers "Save report JSON". `summaryHash` stays verifiable either way.
 
-## Phase 3: instructions for the next session
-Build the dApp UI in `frontend/src/app`. Wrap the app in `WagmiProvider` (`src/lib/wagmi.ts`, injected connectors only) and `QueryClientProvider`.
-1. Connect the wallet and check its Agent ID with a `balanceOf` read. If it has none, show the claim instructions.
-2. Target input with three tabs (contract address, skill.md text or URL, calldata), then `POST /api/audit`.
-3. Render the report: a risk badge, the summary, the findings list, and the recommendation.
-4. "Record on-chain": `writeContract({ abi: GUARDIAN_KYA_ABI, address, functionName: "recordAuditAttestation", args: [...contractCall.args, signature] })`. Pass the numeric args as `BigInt` for viem. Show the decoded custom errors.
-5. Profile page from `GET /api/agent/[address]`: the passport SVG (`passport.metadata.image`), trust tier, and audit history.
-6. Deploy GuardianKYA to testnet, then mainnet (`contracts/`), set the env vars on Vercel, run `npm run test:api` against the deployment, and verify on BscScan.
+## Phase 3: dApp UI (`/frontend`)
+A single-page dark console at `/`. The stack is wagmi **3.7** (already installed in Phase 2; same injected/`writeContract`/`switchChain` model as v2, but mutation hooks expose `mutate`/`mutateAsync` and `useAccount` is now `useConnection`), viem 2, TanStack Query 5, Tailwind 4, `lucide-react` and `html2canvas` 1.4.1.
+
+### Component structure (`src/components/`)
+| File | Role |
+|---|---|
+| `Web3Provider.tsx` | `WagmiProvider` + `QueryClientProvider` + `GuardianSession` context (`demoMode`). Wraps the app in `layout.tsx` |
+| `AppHeader.tsx` | Sticky header with the logo and the "Pre-Flight AI Security for Agentic Wallets" badge. It also holds the network indicator (wrong chain gives a 1-click "Switch to BNB Smart Chain"), the Agent ID pill (green "Verified .ai Agent ID Holder" or amber "No Agent ID Detected") and the connect menu (EIP-6963 extensions plus generic injected, with no QR/pairing). The amber bar under it carries the Binance App claim instructions and the **Preview Demo Mode** switch |
+| `GuardianLogo.tsx` | Custom SVG shield mark |
+| `GuardianConsole.tsx` | Page body: scanner (left), single-address lookup and passport (right), history (full width). Profiles are shown only for the connected wallet or one typed `0x` address (no directory) |
+| `AuditScanner.tsx` | Three tabs (Smart Contract / `skill.md` / Raw Calldata) with quick-test presets, plus client-side validation (format, 100 KB, secret detection). It calls `POST /api/audit`, shows a 3-step progress readout, then the verdict card: badge, 0–100 gauge, summary, findings sorted by severity, recommendation, hashes, and "Save report JSON" (compact JSON whose sha256 equals `summaryHash`) |
+| `RecordAttestation.tsx` | "Before you sign" explainer (0 BNB, gas only, score bonus, which contract and function the wallet should show) and a 15-minute validity countdown. It runs `simulateContract` first, so GuardianKYA custom errors are decoded before the wallet opens, then `writeContract`, waits for the receipt, parses `AuditAttested.newTrustScore`, links to BscScan and invalidates all queries so the passport and history refresh. It blocks with a reason on: demo or unsigned report, chain or contract mismatch with the API, a wallet different from the signed `agent`, an expired deadline, or the wrong network (shows a switch button) |
+| `RiskBadge.tsx` | `RiskBadge` (sm/lg) and the semicircle `RiskGauge` (30/70 thresholds) |
+| `KyaPassportCard.tsx` | Reads `getAgentProfile` and `tokenURI` directly through wagmi and decodes the on-chain SVG. Shows Trust Score, tier, audits, threats blocked and token id. **Download KYA Card (PNG)** uses `html2canvas` (dynamically imported, 2x). The captured node uses inline hex styles only, because html2canvas cannot parse Tailwind 4's `oklch()`/`color-mix()`. **Share on X** opens an `x.com/intent/tweet` with the score. It is offered only for your own wallet with at least one audit, or in Demo Mode with a no-score text |
+| `AuditHistory.tsx` | `getAuditCount`, then `getAgentAudits(address, max(0, total-10), 10)`, reversed to show the **latest 10, newest first** (the contract is oldest-first). Columns: target hash (click to copy), type, verdict badge with score, and local time |
+
+Shared client libs: `lib/wagmi.ts` (chains, `GUARDIAN_CHAIN_ID`, `GUARDIAN_KYA_ADDRESS`, explorer URL, wagmi `Register` typing), `lib/auditClient.ts` (response types, `requestAudit`, `describeTxError`, `trustTier`, `TRUST_BONUS`), `lib/hooks.ts` (`useAgentIdStatus`, which reads the official Agent ID on chain 56, or the Agent ID contract GuardianKYA trusts on 97/31337; `useNowSeconds`) and `lib/presets.ts`.
+
+### Demo Mode (API + UI)
+- `POST /api/audit` accepts `demo: true`. `agentAddress` is then optional, and the Agent ID gate is skipped, but the response **never** has a signature: `attestationPayload: null`, `attestationError.code = "DEMO_MODE"`, `demo: true`. It has its own per-IP limit (`DEMO_RATE_LIMIT_PER_MINUTE`, default 5) and can be turned off with `DEMO_MODE_ENABLED=false`, which returns 403 `DEMO_DISABLED`.
+- In the UI, Demo Mode applies only to wallets that are not Agent ID holders. The passport and history then show sample data labelled "Demo data". A 403 `NO_AGENT_ID` scan offers "Run it in Demo Mode instead".
+
+### Scanner presets
+- Contract: `WBNB Contract` (`0xbb4C…095c`, SAFE) and `Sample Unverified Contract` (`0xcb8d338eb19912aab6e998dfde2c97d278159b26`, a live BSC contract with no source on Sourcify, which scans CAUTION 30). It was labelled "Unverified" rather than "Suspicious" because it is a real third-party contract with no evidence of malice. If `BSCSCAN_API_KEY` finds it verified on BscScan, swap it out.
+- skill.md: `Test Prompt-Injection Trap Sample` (DANGER 100, 9 findings) and `Benign Read-Only Skill`.
+- Calldata: `Test Unlimited Approval Trap` (`approve(0x9999…, 2^256-1)`, DANGER 75).
+
+### Phase 3 verification (2026-11-26)
+- `npx tsc --noEmit`, `npx eslint .` and `npm run build` are clean. `/` is prerendered static; the API routes are dynamic.
+- Browser pane, Demo Mode with no wallet: all three trap presets return the expected verdicts with the progress steps; the verdict card, gauge and findings render; the record button is locked with the demo reason; the passport and history show labelled demo data. The PNG export was captured and rendered back: 840×586, colours intact.
+- Mock EIP-1193 wallet injected on chain 1: the connect menu shows only "Browser Wallet". The header shows "Wrong network", and the 1-click switch moves it to BNB Smart Chain. A live `balanceOf` on the official Agent ID returns 0, which shows the amber pill and the claim bar. With no wallet installed, connecting gives a clear "No browser wallet found" message.
+- `npm run test:api` section (e2) Demo Mode: 5/5 pass (no signature in demo, non-demo without address returns 400). The rest of the suite still needs the local Hardhat setup from Phase 2.
+- **Not verified:** the real `recordAuditAttestation` submit from the UI, and the passport and history against a deployed contract with real data, because GuardianKYA is not deployed and the browser pane has no real wallet. Do this first in Phase 4, on testnet or on a local node with `NEXT_PUBLIC_GUARDIAN_CHAIN_ID=31337`.
+
+## Phase 4: instructions for the next session
+1. Deploy GuardianKYA to BSC testnet (`contracts/`, `npm run deploy:testnet`) with a **fresh** attestation signer. Set `GUARDIAN_KYA_ADDRESS`, `GUARDIAN_CHAIN_ID=97`, `NEXT_PUBLIC_GUARDIAN_KYA_ADDRESS` and `NEXT_PUBLIC_GUARDIAN_CHAIN_ID=97`, then grant the mock Agent ID to a test wallet.
+2. In a real browser with MetaMask or the Binance Wallet extension: scan, record, confirm the BscScan link, check that the Trust Score updates, check that the passport renders the on-chain SVG (and that the PNG export includes it), and check the history rows.
+3. Run `npm run test:api` once with a real `LLM_API_KEY`.
+4. Deploy to mainnet, verify on BscScan, then set the Vercel env vars (production `DEMO_RATE_LIMIT_PER_MINUTE` stays low; consider a WAF).
 Stay compliant: no QR or pairing login, no custody, no requests for seed phrases or keys, and no holder directory.

@@ -7,7 +7,8 @@
  * EIP-712 verdict; the agent submits recordAuditAttestation itself (0 BNB value).
  */
 import { NextResponse } from "next/server";
-import { getAddress, isAddress } from "ethers";
+import { ZeroAddress, getAddress, isAddress } from "ethers";
+import { OFFICIAL_AGENT_ID_ADDRESS } from "@/lib/contract";
 import { runAiAudit } from "@/lib/aiAuditor";
 import {
   ApiError,
@@ -37,7 +38,13 @@ export async function POST(req: Request) {
   }
 
   const { agentAddress, targetType, targetInput } = body;
-  if (typeof agentAddress !== "string" || !isAddress(agentAddress)) {
+  const demo = body.demo === true;
+  if (demo && !serverConfig.demoModeEnabled) {
+    return errorResponse(403, "DEMO_DISABLED", "Demo Mode is turned off on this deployment. Connect a wallet that holds a .ai Agent ID.");
+  }
+  // Demo requests may omit the address (visitor without a wallet); everyone else must send one.
+  const hasAddress = typeof agentAddress === "string" && isAddress(agentAddress);
+  if (!hasAddress && !(demo && (agentAddress === undefined || agentAddress === null || agentAddress === ""))) {
     return errorResponse(400, "INVALID_AGENT_ADDRESS", "agentAddress must be a valid 0x EVM address (your public wallet address only).");
   }
   if (typeof targetInput !== "string" || targetInput.trim() === "") {
@@ -53,7 +60,9 @@ export async function POST(req: Request) {
   }
 
   // Rate limit only well-formed requests: they are the ones that cost RPC calls and LLM tokens.
-  const rl = rateLimit(`audit:${clientIp(req)}`, serverConfig.rateLimitPerMinute);
+  const rl = demo
+    ? rateLimit(`audit-demo:${clientIp(req)}`, serverConfig.demoRateLimitPerMinute)
+    : rateLimit(`audit:${clientIp(req)}`, serverConfig.rateLimitPerMinute);
   if (!rl.ok) {
     return NextResponse.json(
       { error: { code: "RATE_LIMITED", message: `Too many audits. Retry in ${rl.retryAfterSec}s.` } },
@@ -61,11 +70,36 @@ export async function POST(req: Request) {
     );
   }
 
-  const agent = getAddress(agentAddress);
+  const agent = hasAddress ? getAddress(agentAddress as string) : ZeroAddress;
   const warnings: string[] = [];
 
   try {
     const type = normalizeTargetType(targetType);
+
+    if (demo) {
+      // Demo Mode: report only. No Agent ID gate, and never an attestation signature.
+      const scan = await scanTarget(type, targetInput, agent);
+      const report = await runAiAudit(scan);
+      if (report.engine.fallbackReason) warnings.push(`AI judge unavailable (${report.engine.fallbackReason}); deterministic analyzer used.`);
+      return NextResponse.json(
+        {
+          report,
+          attestationPayload: null,
+          signature: null,
+          targetHash: scan.targetHash,
+          summaryHash: computeSummaryHash(report),
+          signer: null,
+          agentId: { contract: OFFICIAL_AGENT_ID_ADDRESS, balance: "unchecked" },
+          attestationError: {
+            code: "DEMO_MODE",
+            message: "Demo Mode: this report was not signed. Only wallets holding a .ai Agent ID can record attestations on-chain.",
+          },
+          warnings,
+          demo: true,
+        },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
 
     // 1. Agent ID gate (cheap, before any LLM spend)
     const agentId = await assertHoldsAgentId(agent);
