@@ -4,11 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "tsx scripts/gen-skill.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test:api": "tsx scripts/test-audit-api.ts",
-    "sync-abi": "node scripts/sync-abi.mjs"
+    "sync-abi": "node scripts/sync-abi.mjs",
+    "gen-skill": "tsx scripts/gen-skill.ts",
+    "check:skill": "tsx scripts/check-skill.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

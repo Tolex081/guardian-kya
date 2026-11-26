@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, BadgeCheck, ChevronDown, Loader2, LogOut, Plug, Wallet } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Bot, ChevronDown, Loader2, LogOut, Plug, Wallet } from "lucide-react";
 import { useConnect, useConnection, useConnectors, useDisconnect, useSwitchChain } from "wagmi";
 import { GuardianLogo } from "./GuardianLogo";
+import { SkillBanner, SkillInstallModal } from "./SkillInstallModal";
 import { useGuardianSession } from "./Web3Provider";
 import { useAgentIdStatus } from "@/lib/hooks";
 import { GUARDIAN_CHAIN_ID, GUARDIAN_CHAIN_LABEL } from "@/lib/wagmi";
@@ -12,6 +13,7 @@ import { describeTxError, shortHex } from "@/lib/auditClient";
 export function AppHeader() {
   const { address, isConnected, chainId: walletChainId } = useConnection();
   const { status } = useAgentIdStatus(address);
+  const [skillOpen, setSkillOpen] = useState(false);
 
   return (
     <div className="sticky top-0 z-30">
@@ -26,13 +28,24 @@ export function AppHeader() {
           </a>
 
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setSkillOpen(true)}
+              aria-haspopup="dialog"
+              className="flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs font-semibold text-gold-soft transition hover:border-gold hover:bg-gold/15"
+            >
+              <Bot className="h-3.5 w-3.5" aria-hidden />
+              Agent Skill
+            </button>
             <NetworkIndicator isConnected={isConnected} walletChainId={walletChainId} />
             {isConnected && <AgentIdPill status={status} />}
             <ConnectButton />
           </div>
         </div>
       </header>
+      <SkillBanner onOpen={() => setSkillOpen(true)} />
       <AgentIdNotice isConnected={isConnected} status={status} />
+      <SkillInstallModal open={skillOpen} onClose={() => setSkillOpen(false)} />
     </div>
   );
 }

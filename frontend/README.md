@@ -61,7 +61,8 @@ src/
 ├── app/
 │   ├── api/audit/route.ts            POST /api/audit
 │   ├── api/agent/[address]/route.ts  GET  /api/agent/:address
-│   └── page.tsx                      placeholder landing page (Phase 3 builds the dApp)
+│   ├── api/skill/route.ts            GET  /api/skill (agent skill, absolute URLs)
+│   └── page.tsx                      dApp console
 └── lib/
     ├── contract.ts      ABI re-export, enums, EIP-712 domain/types, Agent ID address
     ├── abi/guardianKya.ts  generated ABI (npm run sync-abi)
