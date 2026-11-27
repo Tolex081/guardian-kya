@@ -41,6 +41,12 @@ Record: `contracts/deployments/bscTestnet.json`.
 - Verified from a real browser wallet on localhost: 5 attestations recorded (WBNB SAFE 0, unverified contract CAUTION 30, injection skill DANGER 95, benign skill SAFE 0, unlimited-approval calldata DANGER 75). On-chain profile: passport token #1, totalAudits 5, dangersBlocked 2, trustScore 180. AI judge was the deterministic fallback (no `LLM_API_KEY`).
 - Mainnet needs a **new** deployer and attestation signer; do not reuse the testnet keys.
 
+### Real LLM run (2026-11-27): Google Gemini, free tier
+- Config: `AI_PROVIDER=openai`, `LLM_MODEL=gemini-3.5-flash`, `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai` (`AI_PROVIDER=gemini` is **not** a valid value; unknown values fall back to anthropic).
+- `npm run test:api` with `TEST_AGENT_ADDRESS=0x57D1…1961` against testnet: **57 passed, 0 failed**, all four judged cases on `engine=openai/gemini-3.5-flash`: WBNB SAFE 0, injection skill DANGER 100, unlimited approve DANGER 85 (AI raised the static 75), benign skill SAFE 0.
+- Latency 4–36 s per call. The WBNB case took 35.8 s against the 45 s `LLM_TIMEOUT_MS`; on timeout the deterministic analyzer is used, so nothing breaks.
+- `gemini-flash-latest` returned 503 (high demand) and `gemini-2.5-flash` is closed to new users (404), so use `gemini-3.5-flash`.
+
 ## Folder tree
 ```
 guardian/
