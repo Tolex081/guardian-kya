@@ -2,11 +2,11 @@
 
 > **Guardian KYA ("Know Your Agent")**: an on-chain pre-flight risk auditor and soulbound KYA reputation protocol on BNB Smart Chain (chainId 56).
 > Hackathon: Binance Wallet & BNB Chain Agent ID Hackathon. **Submission deadline 2026-12-09 08:00 UTC.**
-> Last updated: 2026-11-27 (Phase 4.5: Collective Immune Memory + embeddable KYA Shield badge, no contract change).
+> Last updated: 2026-11-27 (Phase 5: testnet deploy, Vercel production deployment, pre-AI guardrails, README + SECURITY.md).
 
 > ## ✅ STATUS: READY FOR MAINNET DEPLOYMENT & SUBMISSION
 > All code for the submission is built and checked: contract, API, dApp, agent `skill.md` + `GET /api/skill`, README with permission disclosure, and `SUBMISSION_PACK.md`. `npm run build` is clean and `/skill.md` is served statically.
-> What is left is operational, not code: deploy and verify GuardianKYA, set the Vercel env vars, run one real-wallet attestation and one real-LLM audit, record the video, and fill the placeholders in `SUBMISSION_PACK.md`. See "Next session: deploy & submit" at the end.
+> What is left is operational, not code: deploy and verify GuardianKYA on mainnet (then switch Vercel to chain 56), record the video, and fill the placeholders in `SUBMISSION_PACK.md`. Testnet deploy, a real-wallet attestation, a real-LLM run, and a fully configured Vercel production on testnet (`https://guardian-kya.vercel.app`) are done. See "Next session: deploy & submit" at the end.
 
 ## Compliance rules (never violate)
 1. No Binance/BNB brand impersonation. The project name is `Guardian KYA`, the NFT name is `Guardian KYA Passport`, and the symbol is `GKYA`.
@@ -23,9 +23,9 @@
 | 3 | dApp UI in `/frontend`: wallet, scanner, verdict, attestation, passport card, history | Done. tsc, eslint and `next build` are clean. Browser-verified in Demo Mode and with a mock injected wallet. The on-chain write path has **not** been run from the UI (see "Phase 3 verification") |
 | 4 | Agent skill (`/skill.md`, `GET /api/skill`), "Agent Skill" modal + banner, root `README.md` with permission disclosure, `SUBMISSION_PACK.md`, `LICENSE` | Done. tsc, eslint and `next build` are clean; `npm run check:skill` passes; the live API rates our own skill SAFE 0/100; modal browser-verified on desktop and mobile (see "Phase 4 verification") |
 | 4.5 | Collective Immune Memory (`collectiveMemory` in `/api/audit`, scanner panel), KYA Shield badge (`GET /api/badge/[targetHash]`, embed drawer, `/?target=`), skill v1.1.0. **`GuardianKYA.sol` unchanged** | Done. tsc, eslint, `check:skill` and `next build` clean; verified end to end against a local Hardhat GuardianKYA with real attestations (see "Phase 4.5 verification") |
-| 5 | Deploy (testnet, then mainnet), BscScan verify, Vercel, real LLM key, demo video, submit | In progress. **Testnet done** and the real-wallet on-chain path is verified from the UI (see "Phase 5: BSC testnet") |
+| 5 | Deploy (testnet, then mainnet), BscScan verify, Vercel, real LLM key, demo video, submit | In progress. **Testnet done** and the real-wallet on-chain path is verified from the UI. **Vercel production is live on testnet** with the Gemini AI judge (see "Phase 5: BSC testnet" and "Vercel deployment") |
 
-Not done yet: no mainnet deployment (and so no mainnet BscScan verification) and no Vercel deployment. Testnet contracts are verified on BscScan and the LLM path has run against Gemini (see "Phase 5: BSC testnet").
+Not done yet: no mainnet deployment (and so no mainnet BscScan verification). Production runs against BSC testnet until then. Testnet contracts are verified on BscScan, and the LLM path runs against Gemini both locally and in production.
 
 ## Phase 5: BSC testnet (2026-11-27)
 Record: `contracts/deployments/bscTestnet.json`.
@@ -59,6 +59,23 @@ Record: `contracts/deployments/bscTestnet.json`.
 - `LLM_API_KEY` check: no `NEXT_PUBLIC_` secret exists; no client component imports `config.ts`. After `next build`, neither the LLM key value nor the signer key value appears in any of the 49 client/static/prerendered files.
 - `npm run test:api` on testnet with `TEST_AGENT_ADDRESS=0x57D1…1961`: **78 passed, 0 failed**, every judged case on `openai/gemini-3.5-flash`. WBNB SAFE 0, unverified contract CAUTION 35, injection skill DANGER 100, unlimited approve DANGER 85, benign skill SAFE 0, setApprovalForAll DANGER 85, tag break-out skill DANGER 95. A second run right after hit Gemini free-tier 429s; the deterministic fallback still produced the same levels (79/79).
 - On-chain "threats blocked": the E2E submit now reads `getAgentProfile` before and after each `recordAuditAttestation` and checks `dangersBlocked` +1 for DANGER, +0 otherwise. Not yet run against testnet in this pass. Contract tests (36 passing) cover DANGER → `dangersBlocked++`.
+
+### Vercel deployment (configured for BSC testnet, 2026-11-27)
+- **Production URL:** `https://guardian-kya.vercel.app` (also the GitHub repo homepage). Vercel project `guardian-kya`, root directory `frontend`, linked locally in `frontend/.vercel/` (gitignored). Production redeploys from pushes to `main`.
+- **Network: BSC testnet (97)**, pointing at `GuardianKYA` `0x1630c5CFCECC80E1A74f053612cc87c2913db7de` and signer `0xA1AD…219b`. Before this, production was set to chain 56 with no contract address; it was switched to 97 because mainnet is not deployed yet. **Switch back to 56 after the mainnet deploy.**
+- **Production env vars** (19). Server variables are stored as Sensitive; the `NEXT_PUBLIC_*` ones as Config.
+  - Already there: `LLM_EFFORT`, `LLM_TIMEOUT_MS`, `BSC_RPC_URL`, `NEXT_PUBLIC_BSC_RPC_URL`, `AUDIT_RATE_LIMIT_PER_MINUTE`, `DEMO_MODE_ENABLED`, `DEMO_RATE_LIMIT_PER_MINUTE`.
+  - Overwritten with the testnet / Gemini values from `frontend/.env.local`: `AI_PROVIDER` (`openai`), `GUARDIAN_CHAIN_ID` (`97`), `NEXT_PUBLIC_GUARDIAN_CHAIN_ID` (`97`).
+  - Added from `frontend/.env.local`: `LLM_API_KEY`, `LLM_MODEL` (`gemini-3.5-flash`), `LLM_BASE_URL`, `GUARDIAN_KYA_ADDRESS`, `GUARDIAN_RPC_URL` (BSC testnet), `ATTESTATION_SIGNER_PRIVATE_KEY`, `BSCSCAN_API_KEY`, `NEXT_PUBLIC_GUARDIAN_KYA_ADDRESS`.
+  - Added: `NEXT_PUBLIC_SITE_URL=https://guardian-kya.vercel.app`.
+  - Production now holds the **testnet** attestation signer key and the **free-tier** Gemini key. Replace both for mainnet.
+- **Redeployed** with `vercel redeploy` (same build, new env). Verified on the live site afterwards:
+  - `GET /api/agent/0x57D1…1961` → 200: trustScore 180, totalAudits 5, dangersBlocked 2, passport #1.
+  - Signed unlimited-approve scan for that wallet → DANGER 85 on `openai/gemini-3.5-flash` with guardrail floor DANGER, an attestation with chainId 97, contract `0x1630…db7de` and signer `0xA1AD…219b`, and no signer-mismatch warning.
+  - The client bundle carries the testnet contract address. Neither the LLM key nor the signer key appears in the homepage HTML or its 10 JS chunks.
+  - `/skill.md` uses `https://guardian-kya.vercel.app` URLs.
+  - The passport card renders the on-chain SVG for the tester wallet (Trust Score 180).
+- **Not verified on the live site:** recording an attestation from a real wallet through the production UI.
 
 ## Folder tree
 ```
@@ -498,19 +515,17 @@ The prompt for this phase called the client address `NEXT_PUBLIC_GUARDIAN_CONTRA
 - **Not verified:**
   - A badge rendered through GitHub's image proxy (needs the public deployment).
   - Memory against BSC mainnet data (GuardianKYA is not deployed there yet).
-  - The user reports the frontend is live at `https://guardian-kya.vercel.app`; whether GuardianKYA and its env vars are set there was not checked in this session.
+  - Collective memory on the live site against real attestations from more than one agent (production now points at the testnet contract).
 - `npm run test:api` has no cases for `collectiveMemory` yet.
 
 ## Next session: deploy & submit
-1. Deploy GuardianKYA to BSC testnet (`contracts/`, `npm run deploy:testnet`) with a **fresh** attestation signer. Set `GUARDIAN_KYA_ADDRESS`, `GUARDIAN_CHAIN_ID=97`, `NEXT_PUBLIC_GUARDIAN_KYA_ADDRESS` and `NEXT_PUBLIC_GUARDIAN_CHAIN_ID=97`, then grant the mock Agent ID to a test wallet.
-2. In a real browser with MetaMask or the Binance Wallet extension, test the on-chain path:
-   - scan, record, and confirm the BscScan link;
-   - check that the Trust Score updates;
-   - check that the passport renders the on-chain SVG, and that the PNG export includes it;
-   - check the history rows.
-3. Run `npm run test:api` once with a real `LLM_API_KEY`.
-4. Deploy to mainnet, verify on BscScan, then set the Vercel env vars, including `NEXT_PUBLIC_SITE_URL`. Keep the production `DEMO_RATE_LIMIT_PER_MINUTE` low and consider a WAF. Redeploy so `prebuild` writes `skill.md` with the production URL.
-5. Paste the setup prompt into Claude (and, if available, OpenClaw or an agentic wallet CLI). Check that the agent fetches `/skill.md`, calls `/api/audit`, halts on the trap preset, and asks before the attestation.
-6. Record the video from `SUBMISSION_PACK.md`, fill in its placeholders, submit on DoraHacks, then publish the three posts.
+1. ~~Deploy GuardianKYA to BSC testnet and grant the mock Agent ID to a test wallet.~~ Done 2026-11-27 (see "Phase 5: BSC testnet").
+2. ~~Test the on-chain path from a real browser wallet.~~ Done on testnet from localhost (5 attestations, passport #1).
+3. ~~Run `npm run test:api` once with a real `LLM_API_KEY`.~~ Done locally against Gemini (78/78).
+4. ~~Finish the Vercel production env.~~ Done 2026-11-27 on testnet (see "Vercel deployment"). Still worth doing: record one attestation from a real wallet through the live UI.
+5. Deploy to mainnet with a **new** deployer and signer, verify on BscScan, then switch the Vercel env vars to chain 56: `GUARDIAN_CHAIN_ID`, `NEXT_PUBLIC_GUARDIAN_CHAIN_ID`, both contract addresses, `GUARDIAN_RPC_URL` and the new `ATTESTATION_SIGNER_PRIVATE_KEY`. Consider a paid LLM key. Keep the production `DEMO_RATE_LIMIT_PER_MINUTE` low and consider a WAF. Redeploy so `prebuild` writes `skill.md` with the production URL.
+6. Paste the setup prompt into Claude (and, if available, OpenClaw or an agentic wallet CLI). Check that the agent fetches `/skill.md`, calls `/api/audit`, halts on the trap preset, and asks before the attestation.
+7. Enable GitHub private vulnerability reporting (repo Settings → Security), which `SECURITY.md` links to.
+8. Record the video from `SUBMISSION_PACK.md`, fill in its placeholders, submit on DoraHacks, then publish the three posts.
 
 Stay compliant: no QR or pairing login, no custody, no requests for seed phrases or keys, no holder directory, and the skill must never bypass user confirmation.
