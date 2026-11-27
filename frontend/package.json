@@ -11,7 +11,8 @@
     "test:api": "tsx scripts/test-audit-api.ts",
     "sync-abi": "node scripts/sync-abi.mjs",
     "gen-skill": "tsx scripts/gen-skill.ts",
-    "check:skill": "tsx scripts/check-skill.ts"
+    "check:skill": "tsx scripts/check-skill.ts",
+    "gen-icons": "node scripts/gen-icons.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -35,6 +36,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "sharp": "^0.35.5",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
