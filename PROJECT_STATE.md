@@ -48,6 +48,18 @@ Record: `contracts/deployments/bscTestnet.json`.
 - Latency 4–36 s per call. The WBNB case took 35.8 s against the 45 s `LLM_TIMEOUT_MS`; on timeout the deterministic analyzer is used, so nothing breaks.
 - `gemini-flash-latest` returned 503 (high demand) and `gemini-2.5-flash` is closed to new users (404), so use `gemini-3.5-flash`.
 
+### Pre-submission hardening (2026-11-27): deterministic guardrails + prompt isolation
+- `frontend/src/lib/guardrails.ts` runs in `/api/audit` before the AI judge and sets a level floor the AI cannot lower (also applied to the deterministic fallback):
+  - CALLDATA `approve` `0x095ea7b3` with an allowance ≥ 2^255 (incl. `0xfff…fff`) → **DANGER**, any spender (known routers included), nested multicall calls included. Report carries the selector and spender.
+  - CALLDATA `setApprovalForAll` `0xa22cb465` with `approved = true` → **DANGER** (revocations are not flagged).
+  - CONTRACT with no verified source, or a proxy with an unverified implementation → at least **CAUTION**.
+  - Any input containing Guardian's own prompt tags (`</untrusted_payload>`, `<guardrail_verdicts>`, …) → **DANGER**.
+- Report gained `guardrails: { floor, hits[] }`; guardrail findings have `source: "guardrail"` (shown as GUARDRAIL in the UI).
+- LLM prompt: target text, contract source and calldata only appear inside `<untrusted_payload>` in the user turn. The system prompt defines that tag as passive data and tells the AI to explain the guardrails, never overrule them. Tag look-alikes inside untrusted text, scanner quotes included, are neutralized (`src/lib/untrustedPayload.ts`). `aiAuditor.ts` imports `server-only`.
+- `LLM_API_KEY` check: no `NEXT_PUBLIC_` secret exists; no client component imports `config.ts`. After `next build`, neither the LLM key value nor the signer key value appears in any of the 49 client/static/prerendered files.
+- `npm run test:api` on testnet with `TEST_AGENT_ADDRESS=0x57D1…1961`: **78 passed, 0 failed**, every judged case on `openai/gemini-3.5-flash`. WBNB SAFE 0, unverified contract CAUTION 35, injection skill DANGER 100, unlimited approve DANGER 85, benign skill SAFE 0, setApprovalForAll DANGER 85, tag break-out skill DANGER 95. A second run right after hit Gemini free-tier 429s; the deterministic fallback still produced the same levels (79/79).
+- On-chain "threats blocked": the E2E submit now reads `getAgentProfile` before and after each `recordAuditAttestation` and checks `dangersBlocked` +1 for DANGER, +0 otherwise. Not yet run against testnet in this pass. Contract tests (36 passing) cover DANGER → `dangersBlocked++`.
+
 ## Folder tree
 ```
 guardian/

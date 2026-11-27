@@ -14,6 +14,7 @@ import { NextResponse } from "next/server";
 import { ZeroAddress, getAddress, isAddress } from "ethers";
 import { OFFICIAL_AGENT_ID_ADDRESS } from "@/lib/contract";
 import { runAiAudit } from "@/lib/aiAuditor";
+import { evaluateGuardrails } from "@/lib/guardrails";
 import {
   ApiError,
   assertHoldsAgentId,
@@ -87,8 +88,10 @@ export async function POST(req: Request) {
     if (demo) {
       // Demo Mode: report only. No Agent ID gate, and never an attestation signature.
       const scan = await scanTarget(type, targetInput, agent);
+      // Deterministic guardrails run before the AI judge; their floor cannot be lowered by it.
+      const guardrails = evaluateGuardrails(scan);
       // Prior on-chain verdicts are read alongside the AI judge, never fed into it.
-      const [report, collectiveMemory] = await Promise.all([runAiAudit(scan), readCollectiveMemory(scan.targetHash)]);
+      const [report, collectiveMemory] = await Promise.all([runAiAudit(scan, guardrails), readCollectiveMemory(scan.targetHash)]);
       if (report.engine.fallbackReason) warnings.push(`AI judge unavailable (${report.engine.fallbackReason}); deterministic analyzer used.`);
       return NextResponse.json(
         {
@@ -116,11 +119,12 @@ export async function POST(req: Request) {
     const agentId = await assertHoldsAgentId(agent);
     if (agentId.skipped) warnings.push("DEV_SKIP_AGENT_ID_CHECK is on: Agent ID was not verified (local dev only).");
 
-    // 2. Static pre-scan + 3. AI judge
+    // 2. Static pre-scan + deterministic guardrails + 3. AI judge
     const scan = await scanTarget(type, targetInput, agent);
+    const guardrails = evaluateGuardrails(scan);
     // Collective Immune Memory: prior on-chain verdicts for this exact target. Read alongside the
     // AI judge (no added latency) and never passed to it, so earlier verdicts cannot sway this one.
-    const [report, collectiveMemory] = await Promise.all([runAiAudit(scan), readCollectiveMemory(scan.targetHash)]);
+    const [report, collectiveMemory] = await Promise.all([runAiAudit(scan, guardrails), readCollectiveMemory(scan.targetHash)]);
     if (report.engine.fallbackReason) warnings.push(`AI judge unavailable (${report.engine.fallbackReason}); deterministic analyzer used.`);
 
     const summaryHash = computeSummaryHash(report);

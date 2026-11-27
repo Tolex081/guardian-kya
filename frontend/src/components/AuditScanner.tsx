@@ -419,7 +419,7 @@ function VerdictReadout({ result }: { result: AuditResponse }) {
                 <div className="min-w-0">
                   <p className="text-[15px] font-semibold text-ink">
                     {f.title}
-                    <span className="ml-2 font-mono text-[11px] font-normal uppercase text-ink-faint">{f.source === "ai" ? "AI" : "static"}</span>
+                    <span className="ml-2 font-mono text-[11px] font-normal uppercase text-ink-faint">{f.source === "ai" ? "AI" : f.source === "guardrail" ? "guardrail" : "static"}</span>
                   </p>
                   <p className="mt-1 max-w-[70ch] break-words text-[14px] leading-relaxed text-ink-dim">{f.detail}</p>
                 </div>

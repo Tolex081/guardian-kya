@@ -12,7 +12,7 @@ export interface AuditFinding {
   severity: Severity;
   title: string;
   detail: string;
-  source: "static" | "ai";
+  source: "guardrail" | "static" | "ai";
 }
 
 export interface AuditReport {
@@ -29,6 +29,11 @@ export interface AuditReport {
     staticScore: number;
     aiScore: number | null;
     fallbackReason: string | null;
+  };
+  /** Deterministic pre-AI rules that fired and the minimum level they imposed. */
+  guardrails?: {
+    floor: RiskLevelName | null;
+    hits: { id: string; minLevel: RiskLevelName; selector?: string; signature?: string; spender?: string; amount?: string; depth?: number }[];
   };
   targetMeta: Record<string, unknown>;
   generatedAt: string;
