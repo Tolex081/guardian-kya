@@ -23,9 +23,23 @@
 | 3 | dApp UI in `/frontend`: wallet, scanner, verdict, attestation, passport card, history | Done. tsc, eslint and `next build` are clean. Browser-verified in Demo Mode and with a mock injected wallet. The on-chain write path has **not** been run from the UI (see "Phase 3 verification") |
 | 4 | Agent skill (`/skill.md`, `GET /api/skill`), "Agent Skill" modal + banner, root `README.md` with permission disclosure, `SUBMISSION_PACK.md`, `LICENSE` | Done. tsc, eslint and `next build` are clean; `npm run check:skill` passes; the live API rates our own skill SAFE 0/100; modal browser-verified on desktop and mobile (see "Phase 4 verification") |
 | 4.5 | Collective Immune Memory (`collectiveMemory` in `/api/audit`, scanner panel), KYA Shield badge (`GET /api/badge/[targetHash]`, embed drawer, `/?target=`), skill v1.1.0. **`GuardianKYA.sol` unchanged** | Done. tsc, eslint, `check:skill` and `next build` clean; verified end to end against a local Hardhat GuardianKYA with real attestations (see "Phase 4.5 verification") |
-| 5 | Deploy (testnet, then mainnet), BscScan verify, Vercel, real LLM key, demo video, submit | Next |
+| 5 | Deploy (testnet, then mainnet), BscScan verify, Vercel, real LLM key, demo video, submit | In progress. **Testnet done** and the real-wallet on-chain path is verified from the UI (see "Phase 5: BSC testnet") |
 
-Not done yet: no testnet/mainnet deployment of GuardianKYA, no BscScan verification, no Vercel deployment, and the LLM path has not run against a real key (see "Phase 2 verification").
+Not done yet: no mainnet deployment, no BscScan verification (no `BSCSCAN_API_KEY` yet), no Vercel deployment, and the LLM path has not run against a real key (see "Phase 2 verification").
+
+## Phase 5: BSC testnet (2026-11-27)
+Record: `contracts/deployments/bscTestnet.json`.
+| What | Address |
+|---|---|
+| GuardianKYA | `0x1630c5CFCECC80E1A74f053612cc87c2913db7de` |
+| MockAgentID (TEST ONLY, anyone can `grant`) | `0x31FdaBdB7F4f63916E8e40DE1e477708A02C6801` |
+| Owner / deployer (throwaway testnet key in `contracts/.env`) | `0x1a49b04806d84886823df29b3308FE3F431bcD66` |
+| Attestation signer (key in `frontend/.env.local`) | `0xA1AD8B43082106c28a8032e97F6D173A6Ddd219b` |
+
+- `frontend/.env.local` now points at chain 97 and this contract. The previous local-dev config is in `frontend/.env.local.localdev`.
+- Mock Agent ID granted to the tester wallet `0x57D1d4DC4e3F05f68ffe78D61193558e0EC71961` (tx `0x9bf1a025…8decc`).
+- Verified from a real browser wallet on localhost: 5 attestations recorded (WBNB SAFE 0, unverified contract CAUTION 30, injection skill DANGER 95, benign skill SAFE 0, unlimited-approval calldata DANGER 75). On-chain profile: passport token #1, totalAudits 5, dangersBlocked 2, trustScore 180. AI judge was the deterministic fallback (no `LLM_API_KEY`).
+- Mainnet needs a **new** deployer and attestation signer; do not reuse the testnet keys.
 
 ## Folder tree
 ```

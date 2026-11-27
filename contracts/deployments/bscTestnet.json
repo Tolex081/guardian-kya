@@ -1,0 +1,10 @@
+{
+  "network": "bscTestnet",
+  "chainId": 97,
+  "deployedAt": "2026-11-27",
+  "GuardianKYA": "0x1630c5CFCECC80E1A74f053612cc87c2913db7de",
+  "agentIdContract": "0x31FdaBdB7F4f63916E8e40DE1e477708A02C6801",
+  "agentIdIsMock": true,
+  "owner": "0x1a49b04806d84886823df29b3308FE3F431bcD66",
+  "attestationSigner": "0xA1AD8B43082106c28a8032e97F6D173A6Ddd219b"
+}
