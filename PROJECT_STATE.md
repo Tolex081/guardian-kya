@@ -25,7 +25,7 @@
 | 4.5 | Collective Immune Memory (`collectiveMemory` in `/api/audit`, scanner panel), KYA Shield badge (`GET /api/badge/[targetHash]`, embed drawer, `/?target=`), skill v1.1.0. **`GuardianKYA.sol` unchanged** | Done. tsc, eslint, `check:skill` and `next build` clean; verified end to end against a local Hardhat GuardianKYA with real attestations (see "Phase 4.5 verification") |
 | 5 | Deploy (testnet, then mainnet), BscScan verify, Vercel, real LLM key, demo video, submit | In progress. **Testnet done** and the real-wallet on-chain path is verified from the UI (see "Phase 5: BSC testnet") |
 
-Not done yet: no mainnet deployment, no BscScan verification (no `BSCSCAN_API_KEY` yet), no Vercel deployment, and the LLM path has not run against a real key (see "Phase 2 verification").
+Not done yet: no mainnet deployment (and so no mainnet BscScan verification) and no Vercel deployment. Testnet contracts are verified on BscScan and the LLM path has run against Gemini (see "Phase 5: BSC testnet").
 
 ## Phase 5: BSC testnet (2026-11-27)
 Record: `contracts/deployments/bscTestnet.json`.
@@ -40,6 +40,7 @@ Record: `contracts/deployments/bscTestnet.json`.
 - Mock Agent ID granted to the tester wallet `0x57D1d4DC4e3F05f68ffe78D61193558e0EC71961` (tx `0x9bf1a025…8decc`).
 - Verified from a real browser wallet on localhost: 5 attestations recorded (WBNB SAFE 0, unverified contract CAUTION 30, injection skill DANGER 95, benign skill SAFE 0, unlimited-approval calldata DANGER 75). On-chain profile: passport token #1, totalAudits 5, dangersBlocked 2, trustScore 180. AI judge was the deterministic fallback (no `LLM_API_KEY`).
 - Mainnet needs a **new** deployer and attestation signer; do not reuse the testnet keys.
+- BscScan verified (2026-11-27) with a free Etherscan V2 key (`BSCSCAN_API_KEY` in `contracts/.env` and `frontend/.env.local`): [GuardianKYA](https://testnet.bscscan.com/address/0x1630c5CFCECC80E1A74f053612cc87c2913db7de#code) and [MockAgentID](https://testnet.bscscan.com/address/0x31FdaBdB7F4f63916E8e40DE1e477708A02C6801#code), solc 0.8.28, optimizer 200 runs, viaIR, cancun. Mainnet: `deploy.ts` verifies automatically when the key is set, or run `npx hardhat verify --network bsc <address> <owner> <signer>`.
 
 ### Real LLM run (2026-11-27): Google Gemini, free tier
 - Config: `AI_PROVIDER=openai`, `LLM_MODEL=gemini-3.5-flash`, `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai` (`AI_PROVIDER=gemini` is **not** a valid value; unknown values fall back to anthropic).
