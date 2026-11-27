@@ -16,9 +16,12 @@ import {
   type AuditFinding,
   type AuditResponse,
 } from "@/lib/auditClient";
-import { useAgentIdStatus } from "@/lib/hooks";
+import type { Hex } from "viem";
+import { useAgentIdStatus, useDebounced } from "@/lib/hooks";
+import { localTargetHash, parseTargetParam } from "@/lib/immuneMemory";
 import { PRESETS } from "@/lib/presets";
 import { EASE_OUT, T } from "@/lib/theme";
+import { EmbedShield, ImmuneMemoryPanel } from "./ImmuneMemory";
 import { useGuardianSession } from "./Web3Provider";
 import { RecordAttestation } from "./RecordAttestation";
 import { RiskBadge, RiskScale } from "./RiskBadge";
@@ -63,6 +66,9 @@ export function AuditScanner() {
   const abortRef = useRef<AbortController | null>(null);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const verdictRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  /** Target hash carried by a KYA Shield link (`/?target=0x…64`): its on-chain memory, not an input. */
+  const [linkedHash, setLinkedHash] = useState<Hex | null>(null);
 
   useEffect(
     () => () => {
@@ -72,7 +78,27 @@ export function AuditScanner() {
     [],
   );
 
+  // `/?target=` (from a KYA Shield badge): pre-fill the matching tab, or show the hash's memory.
+  // Read after mount so `/` stays statically prerendered.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const param = parseTargetParam(new URLSearchParams(window.location.search).get("target"));
+      if (!param) return;
+      if (param.kind === "hash") {
+        setLinkedHash(param.targetHash);
+      } else {
+        setTab(param.type);
+        setInputs((prev) => ({ ...prev, [param.type]: param.value }));
+      }
+      sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+
   const input = inputs[tab];
+  // Pre-scan immune memory: hash what the API would hash, once typing settles.
+  const settledInput = useDebounced(input, 400);
+  const liveHash = settledInput === input && !looksLikeSecret(input, tab) ? localTargetHash(tab, input) : null;
   // Agent ID holders always get a signed attestation; Demo Mode only applies to everyone else.
   const useDemo = demoMode && agentIdStatus !== "holder";
 
@@ -135,7 +161,7 @@ export function AuditScanner() {
   const scanning = phase === "scanning";
 
   return (
-    <section id="scanner" aria-labelledby="scanner-title" className="@container">
+    <section ref={sectionRef} id="scanner" aria-labelledby="scanner-title" className="@container">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
           <h2 id="scanner-title" className="bezel text-[2.5rem] leading-[0.95] text-ink">
@@ -200,6 +226,11 @@ export function AuditScanner() {
       </div>
 
       <div id="scanner-panel" role="tabpanel" className="pt-6">
+        {phase !== "done" && linkedHash && (
+          <div className="-mt-6 mb-8">
+            <ImmuneMemoryPanel targetHash={linkedHash} context="link" onDismiss={() => setLinkedHash(null)} />
+          </div>
+        )}
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
           <span className="readout-label">Quick test</span>
           {PRESETS[tab].map((p) => (
@@ -257,6 +288,8 @@ export function AuditScanner() {
           </SweepButton>
           <p className="text-[13px] text-ink-faint">Read-only. Guardian never asks for seed phrases, private keys or pairing codes.</p>
         </div>
+
+        {phase !== "done" && liveHash && liveHash !== linkedHash && <ImmuneMemoryPanel targetHash={liveHash} context="prescan" />}
 
         {scanning && <ScanProgress step={step} />}
 
@@ -374,6 +407,8 @@ function VerdictReadout({ result }: { result: AuditResponse }) {
 
       <p className="mt-8 max-w-[68ch] text-[17px] leading-relaxed text-ink">{r.plainEnglishSummary}</p>
 
+      <ImmuneMemoryPanel targetHash={result.targetHash} context="verdict" fallback={result.collectiveMemory} freshLevel={r.riskLevel} />
+
       {findings.length > 0 && (
         <div className="mt-10">
           <h4 className="readout-label">Security findings ({findings.length})</h4>
@@ -437,6 +472,8 @@ function VerdictReadout({ result }: { result: AuditResponse }) {
       </details>
 
       <RecordAttestation result={result} />
+
+      <EmbedShield result={result} />
     </div>
   );
 }

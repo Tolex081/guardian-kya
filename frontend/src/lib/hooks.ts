@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useReadContract } from "wagmi";
-import type { Address } from "viem";
+import type { Address, Hex } from "viem";
 import { AGENT_ID_ABI, GUARDIAN_KYA_ABI, OFFICIAL_AGENT_ID_ADDRESS } from "./contract";
+import { decodeTargetRisk, type TargetRisk } from "./immuneMemory";
 import { GUARDIAN_CHAIN_ID, GUARDIAN_KYA_ADDRESS } from "./wagmi";
 
 export type AgentIdStatus = "idle" | "loading" | "holder" | "none" | "error";
@@ -43,6 +44,41 @@ export function useAgentIdStatus(address: Address | undefined): { status: AgentI
   else status = balance.data > 0n ? "holder" : "none";
 
   return { status, refetch: () => void balance.refetch() };
+}
+
+export interface TargetRiskRead extends TargetRisk {
+  /** False when no GuardianKYA address is configured for this build. */
+  configured: boolean;
+  loading: boolean;
+  error: boolean;
+}
+
+/**
+ * Collective Immune Memory for one targetHash: GuardianKYA.getTargetRisk on the Guardian chain.
+ * Refreshes when RecordAttestation invalidates queries after a new attestation is mined.
+ */
+export function useTargetRisk(targetHash: Hex | null | undefined): TargetRiskRead {
+  const configured = Boolean(GUARDIAN_KYA_ADDRESS);
+  const q = useReadContract({
+    address: GUARDIAN_KYA_ADDRESS,
+    abi: GUARDIAN_KYA_ABI,
+    functionName: "getTargetRisk",
+    args: targetHash ? [targetHash] : undefined,
+    chainId: GUARDIAN_CHAIN_ID,
+    query: { enabled: configured && Boolean(targetHash), staleTime: 30_000, retry: 1 },
+  });
+  const risk = q.data ? decodeTargetRisk(q.data[0], q.data[1], q.data[2]) : { audited: false, level: null, count: 0 };
+  return { ...risk, configured, loading: configured && Boolean(targetHash) && q.isPending, error: q.isError };
+}
+
+/** `value`, updated only after it has stopped changing for `ms`. */
+export function useDebounced<V>(value: V, ms: number): V {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return settled;
 }
 
 /** Current unix time in seconds, ticking every `intervalMs`. Null until mounted (keeps renders pure). */

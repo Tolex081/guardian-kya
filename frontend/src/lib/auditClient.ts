@@ -4,6 +4,7 @@
  */
 import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError, type Hex } from "viem";
 import type { RiskLevelName, TargetTypeName } from "./contract";
+import type { BadgeEmbed, CollectiveMemory } from "./immuneMemory";
 
 export type Severity = "HIGH" | "MEDIUM" | "LOW" | "INFO";
 
@@ -62,6 +63,10 @@ export interface AuditResponse {
   signer: string | null;
   agentId: { contract: string; balance: string };
   attestationError: { code: string; message: string } | null;
+  /** Prior on-chain verdicts for this targetHash (GuardianKYA.getTargetRisk). */
+  collectiveMemory?: CollectiveMemory;
+  /** Embeddable KYA Shield badge for this targetHash. */
+  badge?: BadgeEmbed;
   warnings: string[];
   demo?: boolean;
 }

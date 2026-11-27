@@ -1,11 +1,12 @@
 ---
 name: guardian-kya
-description: Pre-flight security check for agentic wallets on BNB Smart Chain. Use before the agent interacts with a contract it has not used before, prepares a token approval, swap, transfer or other calldata, or installs a third-party skill.md, and when the user asks for a "pre-flight check", "safety check", "security scan" or "is this safe". Returns a plain-English SAFE / CAUTION / DANGER verdict from Guardian KYA, and can record an optional 0 BNB attestation that the user confirms in their own wallet.
+description: Pre-flight security check for agentic wallets on BNB Smart Chain. Use before the agent interacts with a contract it has not used before, prepares a token approval, swap, transfer or other calldata, or installs a third-party skill.md, and when the user asks for a "pre-flight check", "safety check", "security scan" or "is this safe". Returns a plain-English SAFE / CAUTION / DANGER verdict from Guardian KYA plus any verdicts other .ai agents already recorded on-chain for the same target, and can record an optional 0 BNB attestation that the user confirms in their own wallet.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   homepage: "{BASE_URL}"
   skill-url: "{BASE_URL}/skill.md"
   api: "{BASE_URL}/api/audit"
+  badge: "{BASE_URL}/api/badge/<targetHash>"
   chain: "BNB Smart Chain (chainId 56)"
   agent-id-contract: "0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F"
   custody: "none"
@@ -71,10 +72,37 @@ Guardian KYA verdict: <report.riskLevel> (<report.riskScore>/100)
 Findings (most severe first):
 - [<severity>] <title>: <detail>
 Recommendation: <report.recommendation>
+Collective Immune Memory: <see below>
 Report hash: <summaryHash>  (automated risk signal, not a guarantee)
 ```
 
 List every `HIGH` and `MEDIUM` finding. You may group `LOW` and `INFO` findings into one line.
+
+### Collective Immune Memory (prior on-chain verdicts)
+
+The response also contains `collectiveMemory`, read from GuardianKYA `getTargetRisk(targetHash)` on BNB Smart Chain. It tells you whether agents holding a .ai Agent ID already recorded a verdict for this exact target:
+
+```jsonc
+"collectiveMemory": {
+  "status": "recorded" | "none" | "not_configured" | "unavailable",
+  "audited": true,
+  "latestRiskLevel": "SAFE" | "CAUTION" | "DANGER" | null,
+  "attestationCount": 3,
+  "message": "…"
+}
+```
+
+Each attestation is a Guardian-signed verdict recorded by a wallet that holds a non-transferable .ai Agent ID, not an anonymous burner wallet. Report it to the user on the "Collective Immune Memory" line:
+
+- `status: "recorded"`: "<attestationCount> .ai attestation(s) on-chain, latest recorded verdict <latestRiskLevel>."
+- `status: "none"`: "No .ai agent has recorded a verdict for this target yet."
+- `status: "unavailable"` or `"not_configured"`: "Prior on-chain verdicts could not be read." This means unknown, not clean.
+
+How to use it:
+
+- The fresh `report` decides what you do (Step 3). The on-chain memory is extra context, never a reason to skip a scan or to lower a verdict.
+- If `latestRiskLevel` is `DANGER` and the fresh verdict is `SAFE` or `CAUTION`, tell the user about both, treat the target as at least `CAUTION`, and ask before you continue.
+- If the fresh verdict is `DANGER`, follow the DANGER rules below whatever the on-chain memory says.
 
 ## Step 3: act on the verdict
 
@@ -115,6 +143,14 @@ GET {BASE_URL}/api/agent/0xUSER_PUBLIC_ADDRESS
 ```
 
 Returns `hasActiveAgentID`, `profile.trustScore`, `profile.totalAudits`, `profile.dangersBlocked`, the soulbound passport (if any) and recent audits. Profiles are looked up only by an address you already know. There is no directory of users.
+
+## KYA Shield badge (for skill and contract authors)
+
+```http
+GET {BASE_URL}/api/badge/<targetHash>
+```
+
+Returns an SVG badge with the latest on-chain verdict for a target: `VERIFIED SAFE · Nx`, `CAUTION · Nx`, `DANGER BLOCKED · Nx`, or `UNVERIFIED · SCAN KYA` when no .ai agent has recorded one. `<targetHash>` is the `targetHash` from an audit; a `0x` contract address also works. Every audit response includes ready-made snippets in `badge.markdown` and `badge.html`. Offer them only if the user publishes the skill or contract and asks how to show its status. A badge is a pointer to the on-chain record, not a substitute for running your own check.
 
 ## Errors
 

@@ -1,7 +1,11 @@
 /**
  * POST /api/audit
  * Body: { agentAddress: "0x…", targetType: "CONTRACT" | "SKILL_MD" | "CALLDATA" | 0 | 1 | 2 | "AUTO", targetInput: string }
- * Returns: { report, attestationPayload, signature, targetHash, ... }
+ * Returns: { report, attestationPayload, signature, targetHash, collectiveMemory, badge, ... }
+ *
+ * `collectiveMemory` is the prior on-chain record for this exact targetHash (GuardianKYA.getTargetRisk):
+ * how many attestations from .ai Agent ID holders already exist, and the latest recorded verdict.
+ * `badge` holds the embeddable KYA Shield URLs (GET /api/badge/[targetHash]).
  *
  * Read-only: no user sessions, no custody, never asks for keys. The backend key only signs the
  * EIP-712 verdict; the agent submits recordAuditAttestation itself (0 BNB value).
@@ -21,6 +25,9 @@ import {
 import { serverConfig } from "@/lib/config";
 import { ScanInputError, normalizeTargetType, scanTarget } from "@/lib/scanner";
 import { clientIp, rateLimit } from "@/lib/rateLimit";
+import { badgeLinkTarget, buildBadgeEmbed } from "@/lib/immuneMemory";
+import { normalizeBaseUrl } from "@/lib/skillMarkdown";
+import { readCollectiveMemory } from "@/lib/targetRisk";
 
 // Requests run at request time (Cache Components: POST handlers are never prerendered).
 export const maxDuration = 60;
@@ -72,6 +79,7 @@ export async function POST(req: Request) {
 
   const agent = hasAddress ? getAddress(agentAddress as string) : ZeroAddress;
   const warnings: string[] = [];
+  const origin = normalizeBaseUrl(process.env.NEXT_PUBLIC_SITE_URL) ?? new URL(req.url).origin;
 
   try {
     const type = normalizeTargetType(targetType);
@@ -79,7 +87,8 @@ export async function POST(req: Request) {
     if (demo) {
       // Demo Mode: report only. No Agent ID gate, and never an attestation signature.
       const scan = await scanTarget(type, targetInput, agent);
-      const report = await runAiAudit(scan);
+      // Prior on-chain verdicts are read alongside the AI judge, never fed into it.
+      const [report, collectiveMemory] = await Promise.all([runAiAudit(scan), readCollectiveMemory(scan.targetHash)]);
       if (report.engine.fallbackReason) warnings.push(`AI judge unavailable (${report.engine.fallbackReason}); deterministic analyzer used.`);
       return NextResponse.json(
         {
@@ -94,6 +103,8 @@ export async function POST(req: Request) {
             code: "DEMO_MODE",
             message: "Demo Mode: this report was not signed. Only wallets holding a .ai Agent ID can record attestations on-chain.",
           },
+          collectiveMemory,
+          badge: buildBadgeEmbed(origin, scan.targetHash, badgeLinkTarget(scan.targetType, scan.targetHash, scan.meta)),
           warnings,
           demo: true,
         },
@@ -107,7 +118,9 @@ export async function POST(req: Request) {
 
     // 2. Static pre-scan + 3. AI judge
     const scan = await scanTarget(type, targetInput, agent);
-    const report = await runAiAudit(scan);
+    // Collective Immune Memory: prior on-chain verdicts for this exact target. Read alongside the
+    // AI judge (no added latency) and never passed to it, so earlier verdicts cannot sway this one.
+    const [report, collectiveMemory] = await Promise.all([runAiAudit(scan), readCollectiveMemory(scan.targetHash)]);
     if (report.engine.fallbackReason) warnings.push(`AI judge unavailable (${report.engine.fallbackReason}); deterministic analyzer used.`);
 
     const summaryHash = computeSummaryHash(report);
@@ -152,6 +165,8 @@ export async function POST(req: Request) {
         signer,
         agentId: { contract: agentId.agentIdContract, balance: agentId.balance },
         attestationError,
+        collectiveMemory,
+        badge: buildBadgeEmbed(origin, scan.targetHash, badgeLinkTarget(scan.targetType, scan.targetHash, scan.meta)),
         warnings,
       },
       { headers: { "Cache-Control": "no-store" } },

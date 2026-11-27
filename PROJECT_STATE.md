@@ -2,7 +2,7 @@
 
 > **Guardian KYA ("Know Your Agent")**: an on-chain pre-flight risk auditor and soulbound KYA reputation protocol on BNB Smart Chain (chainId 56).
 > Hackathon: Binance Wallet & BNB Chain Agent ID Hackathon. **Submission deadline 2026-12-09 08:00 UTC.**
-> Last updated: 2026-11-26 (end of Phase 4: agent skill + submission kit).
+> Last updated: 2026-11-27 (Phase 4.5: Collective Immune Memory + embeddable KYA Shield badge, no contract change).
 
 > ## ✅ STATUS: READY FOR MAINNET DEPLOYMENT & SUBMISSION
 > All code for the submission is built and checked: contract, API, dApp, agent `skill.md` + `GET /api/skill`, README with permission disclosure, and `SUBMISSION_PACK.md`. `npm run build` is clean and `/skill.md` is served statically.
@@ -22,6 +22,7 @@
 | 2 | Audit API in `/frontend` (Next.js): static pre-scanner, AI judge, EIP-712 signer | Done. `npm run test:api` passes 60/60, including an on-chain submit on a local Hardhat node |
 | 3 | dApp UI in `/frontend`: wallet, scanner, verdict, attestation, passport card, history | Done. tsc, eslint and `next build` are clean. Browser-verified in Demo Mode and with a mock injected wallet. The on-chain write path has **not** been run from the UI (see "Phase 3 verification") |
 | 4 | Agent skill (`/skill.md`, `GET /api/skill`), "Agent Skill" modal + banner, root `README.md` with permission disclosure, `SUBMISSION_PACK.md`, `LICENSE` | Done. tsc, eslint and `next build` are clean; `npm run check:skill` passes; the live API rates our own skill SAFE 0/100; modal browser-verified on desktop and mobile (see "Phase 4 verification") |
+| 4.5 | Collective Immune Memory (`collectiveMemory` in `/api/audit`, scanner panel), KYA Shield badge (`GET /api/badge/[targetHash]`, embed drawer, `/?target=`), skill v1.1.0. **`GuardianKYA.sol` unchanged** | Done. tsc, eslint, `check:skill` and `next build` clean; verified end to end against a local Hardhat GuardianKYA with real attestations (see "Phase 4.5 verification") |
 | 5 | Deploy (testnet, then mainnet), BscScan verify, Vercel, real LLM key, demo video, submit | Next |
 
 Not done yet: no testnet/mainnet deployment of GuardianKYA, no BscScan verification, no Vercel deployment, and the LLM path has not run against a real key (see "Phase 2 verification").
@@ -41,6 +42,12 @@ guardian/
 │   ├── src/app/api/audit/route.ts            POST /api/audit
 │   ├── src/app/api/agent/[address]/route.ts  GET  /api/agent/[address]
 │   ├── src/app/api/skill/route.ts            GET  /api/skill (skill.md with absolute URLs)
+│   ├── src/app/api/badge/[targetHash]/route.ts  GET /api/badge/[targetHash] (KYA Shield SVG)
+│   ├── src/lib/immuneMemory.ts <- client-safe: targetHash mirror, getTargetRisk decode, badge/embed builders, ?target= parser
+│   ├── src/lib/targetRisk.ts   <- server: readTargetRisk / readCollectiveMemory (never throws)
+│   ├── src/lib/badgeSvg.ts     <- standalone badge SVG renderer
+│   ├── src/components/ImmuneMemory.tsx  <- ImmuneMemoryPanel + EmbedShield
+│   ├── src/components/CopyField.tsx     <- shared Copy field + useSiteOrigin (moved out of SkillInstallModal)
 │   ├── src/lib/skillMarkdown.ts  <- single source of the agent skill (renderSkillMarkdown)
 │   ├── public/skill.md         <- written by `prebuild` (scripts/gen-skill.ts); git holds the generic copy
 │   ├── scripts/gen-skill.ts, scripts/check-skill.ts
@@ -236,9 +243,16 @@ Response 200:
   "signer": "0x…" | null,
   "agentId": { "contract": "0x…", "balance": "1" | "unchecked" },
   "attestationError": { "code", "message" } | null,
+  "collectiveMemory": {                  // Phase 4.5, see "Collective Immune Memory"
+    "status": "recorded" | "none" | "not_configured" | "unavailable",
+    "audited": true, "latestRiskLevel": "SAFE" | "CAUTION" | "DANGER" | null, "attestationCount": 2,
+    "chainId": 56, "contract": "0x…" | null, "message": "…"
+  },
+  "badge": { "imageUrl", "linkUrl", "markdown", "html" },
   "warnings": ["…"]
 }
 ```
+Demo responses carry `collectiveMemory` and `badge` too.
 The client submits `recordAuditAttestation(...contractCall.args, signature)` from `agentAddress` with value 0.
 
 Errors use the shape `{ "error": { "code", "message", …extra } }`:
@@ -397,6 +411,62 @@ Shared client libs: `lib/wagmi.ts` (chains, `GUARDIAN_CHAIN_ID`, `GUARDIAN_KYA_A
   - Banner dismissal persists across reload.
   - The current build logs no console errors.
 - **Not verified:** a real AI agent (Claude, OpenClaw or a wallet CLI) loading the skill from a public URL and following it end to end. Do this once the site is deployed, because it needs an https origin that `safeFetch` and agents can reach.
+
+## Phase 4.5: Collective Immune Memory & KYA Shield badge (2026-11-27)
+No contract change or redeploy: both features read the existing `getTargetRisk(bytes32) → (audited, latest, count)`.
+
+### What the numbers mean (keep the wording honest)
+- `count` is `targetAuditCount[targetHash]`: the number of **attestations**, not unique agents. One agent can attest the same target more than once. The UI and API say "N .ai attestation(s)".
+- `latest` is the **latest recorded verdict**, not a vote or a majority. The UI says "latest recorded verdict". Each verdict was computed and signed by Guardian, then submitted by an Agent ID holder.
+- `latestTargetRisk` defaults to SAFE for unaudited targets, so `decodeTargetRisk` only trusts it when `count > 0`.
+- The anchor sentence lives in one constant, `IMMUNE_MEMORY_ANCHOR` (`src/lib/immuneMemory.ts`): "…a wallet holding a non-transferable .ai Agent ID, claimed by a person through the Binance App, not an anonymous burner wallet." It deliberately does **not** say "one per human" (see the Phase 4 note on Agent ID wording). Change that constant once the issuer's sybil guarantee is confirmed.
+
+### Collective Immune Memory
+- **API:** `/api/audit` reads `getTargetRisk(scan.targetHash)` in parallel with the AI judge (no added latency) and returns `collectiveMemory`. The prior verdict is **never** passed to the judge, so old attestations cannot sway a new one. `readCollectiveMemory` never throws: no `GUARDIAN_KYA_ADDRESS` gives `not_configured`, and an RPC failure gives `unavailable` ("unknown, not clean").
+- **UI** (`ImmuneMemoryPanel`), which reads through wagmi `useTargetRisk` on `GUARDIAN_CHAIN_ID` and so refreshes after `RecordAttestation` invalidates queries:
+  - **Pre-scan:** `localTargetHash` mirrors the scanner's normalization: a CONTRACT is the lower-cased address; CALLDATA is lower-cased hex with whitespace removed; SKILL_MD text has CRLF→LF and is trimmed. A skill URL can't be hashed client-side. The panel appears 400 ms after typing stops, only when something is recorded. Inputs that look like secrets are never hashed.
+  - **Verdict:** the panel appears under the summary. If the fresh verdict differs from the on-chain record, the panel says so; if the record is worse, it says to treat the target as at least CAUTION. If the client read fails, it falls back to the API snapshot. A build without a contract shows nothing.
+  - **Style:** a hairline frame with a left rule in the verdict colour, a pinging dot, and a scope trace with one pulse per attestation (capped at 12), drawn in by Motion.
+- **Skill v1.1.0:** step 2 adds a "Collective Immune Memory" line and a section explaining `collectiveMemory`. The fresh report decides; memory is context only. A prior DANGER with a lower fresh verdict means "tell the user, treat as at least CAUTION, ask". There is also a "KYA Shield badge" section (offer snippets only when the user asks). `check:skill` passes.
+
+### KYA Shield badge: `GET /api/badge/[targetHash]`
+- **Input:** `targetHash` (0x + 64 hex), or a contract address (0x + 40 hex, hashed like the scanner). An optional `.svg` suffix is ignored. Anything else returns **400** with an `INVALID TARGET` SVG and `no-store`.
+- **Response:** `image/svg+xml; charset=utf-8`, `Cache-Control: public, max-age=60, s-maxage=60`, CORS `*`, `nosniff`, plus a `default-src 'none'; sandbox` CSP. Debug headers: `X-Guardian-Status` (`recorded|none|not_configured|unavailable`), `X-Guardian-Risk-Level`, `X-Guardian-Attestations` and `X-Guardian-Target-Hash`.
+- **States:**
+  - SAFE: emerald `VERIFIED SAFE · Nx`.
+  - CAUTION: amber `CAUTION · Nx`.
+  - DANGER: red `DANGER BLOCKED · Nx`.
+  - Not audited or not configured: slate with amber text, `UNVERIFIED · SCAN KYA`.
+  - RPC failure: `STATUS UNAVAILABLE`, cached for only 15 s.
+- **Rendering:** the SVG uses a system monospace stack with `textLength` on every text run, because GitHub's proxy loads no web fonts. It is legible on light and dark READMEs.
+- **Embed drawer** (`EmbedShield`, under "Before you sign"): a live same-origin preview (`?v=<count>` busts the cache after a new attestation), with **Markdown** and **HTML / skill.md** snippets, each with a Copy button. It opens itself once the target is SAFE on-chain. Snippets use `NEXT_PUBLIC_SITE_URL`, falling back to `window.location.origin`. The image is always `/api/badge/<targetHash>`. The link is `/?target=<address>` for contracts, `/?target=<skill URL>` for skills fetched by URL, and `/?target=<targetHash>` otherwise, so a badge click pre-fills the scanner whenever that is possible.
+- **`/?target=`:** read after mount (so `/` stays static), then the page scrolls to the scanner:
+  - an address pre-fills the Contract tab;
+  - an `https://` URL pre-fills the skill.md tab;
+  - other hex pre-fills the Calldata tab;
+  - a 32-byte hash shows a dismissible "Opened from a KYA Shield" memory panel. It is never put in the input, because it would look like a private key.
+
+### Env note
+The prompt for this phase called the client address `NEXT_PUBLIC_GUARDIAN_CONTRACT_ADDRESS`. The code uses the existing names: `NEXT_PUBLIC_GUARDIAN_KYA_ADDRESS` (client) and `GUARDIAN_KYA_ADDRESS` (server). No new variables were added.
+
+### Phase 4.5 verification (2026-11-27)
+- **Checks:** `npx tsc --noEmit`, `npm run lint`, `npm run check:skill` (both PASS) and `npm run build` are clean. `/` is still static; `/api/badge/[targetHash]` is dynamic.
+- **Local chain:** GuardianKYA + MockAgentID deployed on a local Hardhat node. Real attestations were signed by the dev signer and submitted from Hardhat accounts #1–#3: WBNB SAFE ×2, the sample unverified contract CAUTION ×1, and the calldata trap preset DANGER ×3. Then `next dev` ran with a temporary `.env.development.local` pointing at it (deleted afterwards).
+  - **Badge:** the four on-chain states and the 400 invalid case return the expected text and headers. The address form resolves to the same hash the seed used, so client and server hashing agree.
+  - **API:** `/api/audit` (demo) returned `collectiveMemory` `recorded SAFE 2` for WBNB and `recorded DANGER 3` for the trap, with correct `badge` snippets.
+  - **Browser:**
+    - `/?target=<WBNB>` pre-filled and scrolled, and the pre-scan panel showed SAFE ×2.
+    - A demo scan showed the verdict panel and auto-opened the embed drawer; the preview badge loaded.
+    - `/?target=<hash>` showed the DANGER link panel, and it dismissed.
+    - The CAUTION preset showed "1 .ai attestation".
+    - At 375 px there was no horizontal overflow.
+    - All four badges were rendered at 3× on a white background and are legible.
+- **Production build without a contract** (`next start`, current `.env.local`): the badge returns UNVERIFIED with `X-Guardian-Status: not_configured`, the audit returns `collectiveMemory.status: not_configured`, the UI shows no panel and the drawer stays closed, and `/api/skill` serves v1.1.0 with the new sections.
+- **Not verified:**
+  - A badge rendered through GitHub's image proxy (needs the public deployment).
+  - Memory against BSC mainnet data (GuardianKYA is not deployed there yet).
+  - The user reports the frontend is live at `https://guardian-kya.vercel.app`; whether GuardianKYA and its env vars are set there was not checked in this session.
+- `npm run test:api` has no cases for `collectiveMemory` yet.
 
 ## Next session: deploy & submit
 1. Deploy GuardianKYA to BSC testnet (`contracts/`, `npm run deploy:testnet`) with a **fresh** attestation signer. Set `GUARDIAN_KYA_ADDRESS`, `GUARDIAN_CHAIN_ID=97`, `NEXT_PUBLIC_GUARDIAN_KYA_ADDRESS` and `NEXT_PUBLIC_GUARDIAN_CHAIN_ID=97`, then grant the mock Agent ID to a test wallet.
