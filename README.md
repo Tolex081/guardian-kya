@@ -6,8 +6,9 @@ Before your AI agent touches a smart contract, installs a `skill.md` file, or si
 
 Guardian is read-only. It never holds funds, never asks for a seed phrase or private key, and never asks you to approve a token.
 
-- **Live app:** <https://guardian-kya.vercel.app>
+- **Live app:** <https://guardian-kya.vercel.app> (BNB Smart Chain mainnet)
 - **Agent skill (one file any AI assistant can load):** <https://guardian-kya.vercel.app/skill.md>
+- **Contract:** `GuardianKYA` on BSC mainnet, [`0x8501f09D33BfD86F4D9A555e9E40955E8F342b9E`](https://bscscan.com/address/0x8501f09D33BfD86F4D9A555e9E40955E8F342b9E#code) (source verified on BscScan)
 - **Security model, data policy and vulnerability reporting:** [`SECURITY.md`](SECURITY.md)
 
 > Built for the Binance Wallet & BNB Chain Agent ID Hackathon. Guardian KYA is an independent open-source project and is not affiliated with or endorsed by Binance or SPACE ID.
@@ -124,11 +125,20 @@ Set with `AI_PROVIDER` in `frontend/.env.local`:
 | `openai` | `LLM_MODEL` (required) | Any OpenAI-compatible endpoint via `LLM_BASE_URL` |
 | `none` | – | Deterministic analyzer only |
 
-The testnet runs used Google Gemini through its OpenAI-compatible endpoint: `AI_PROVIDER=openai`, `LLM_MODEL=gemini-3.5-flash`, `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`. With no `LLM_API_KEY`, or when the AI call fails or exceeds `LLM_TIMEOUT_MS` (default 45 s), the deterministic analyzer produces the report and the response carries a warning.
+The live app and the testnet runs use Google Gemini through its OpenAI-compatible endpoint: `AI_PROVIDER=openai`, `LLM_MODEL=gemini-3.5-flash`, `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`. With no `LLM_API_KEY`, or when the AI call fails or exceeds `LLM_TIMEOUT_MS` (default 45 s), the deterministic analyzer produces the report and the response carries a warning.
 
 ### Deployed contracts
 
-**BNB Smart Chain Testnet (chain id 97).** Deployed 2026-11-27, source verified on BscScan. Record: [`contracts/deployments/bscTestnet.json`](contracts/deployments/bscTestnet.json).
+**BNB Smart Chain Mainnet (chain id 56).** Deployed 2026-11-29, source verified on BscScan. The live app runs against this deployment. Record: [`contracts/deployments/bsc.json`](contracts/deployments/bsc.json).
+
+| Contract | Address |
+|---|---|
+| `GuardianKYA` | [`0x8501f09D33BfD86F4D9A555e9E40955E8F342b9E`](https://bscscan.com/address/0x8501f09D33BfD86F4D9A555e9E40955E8F342b9E#code) |
+| .ai Agent ID (SPACE ID, ERC-721 `AI`, non-transferable) | [`0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F`](https://bscscan.com/address/0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F). Hard-coded as `OFFICIAL_AGENT_ID` in the contract and locked on chain id 56 |
+| Owner | `0x57D1d4DC4e3F05f68ffe78D61193558e0EC71961` |
+| Attestation signer | `0xabC760cc090430eB03468dCB9D0aD8cD8dBDD002` |
+
+**BNB Smart Chain Testnet (chain id 97).** Deployed 2026-11-27, source verified on BscScan. Used for development and for the first real-wallet test (5 attestations recorded from a browser wallet). Record: [`contracts/deployments/bscTestnet.json`](contracts/deployments/bscTestnet.json).
 
 | Contract | Address |
 |---|---|
@@ -136,13 +146,6 @@ The testnet runs used Google Gemini through its OpenAI-compatible endpoint: `AI_
 | `MockAgentID` (**test only**: anyone can call `grant`) | [`0x31FdaBdB7F4f63916E8e40DE1e477708A02C6801`](https://testnet.bscscan.com/address/0x31FdaBdB7F4f63916E8e40DE1e477708A02C6801#code) |
 | Owner | `0x1a49b04806d84886823df29b3308FE3F431bcD66` |
 | Attestation signer | `0xA1AD8B43082106c28a8032e97F6D173A6Ddd219b` |
-
-**BNB Smart Chain Mainnet (chain id 56).**
-
-| Contract | Address |
-|---|---|
-| `GuardianKYA` | **Not deployed yet** |
-| .ai Agent ID (SPACE ID, ERC-721 `AI`, non-transferable) | [`0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F`](https://bscscan.com/address/0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F). Hard-coded as `OFFICIAL_AGENT_ID` in the contract and locked on chain id 56 |
 
 Scan targets (`CONTRACT` mode) are always read from **BSC mainnet** (`BSC_RPC_URL`), whichever chain `GuardianKYA` runs on.
 
@@ -204,7 +207,7 @@ LLM_API_KEY=<your Gemini API key>
 
 `LLM_API_KEY` is read only on the server. Never rename it with a `NEXT_PUBLIC_` prefix (see [`SECURITY.md`](SECURITY.md#server-side-llm-key-isolation)).
 
-To get signed attestations and the passport against the testnet contract, add:
+For local development, point at the testnet contract (the live app uses the mainnet deployment above, which only accepts wallets holding a real Agent ID). To get signed attestations and the passport against the testnet contract, add:
 
 ```bash
 GUARDIAN_KYA_ADDRESS=0x1630c5CFCECC80E1A74f053612cc87c2913db7de

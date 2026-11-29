@@ -2,15 +2,15 @@
 
 Binance Wallet & BNB Chain Agent ID Hackathon · deadline **2026-12-09 08:00 UTC**
 
-Fill these in once before pasting anything:
+Links used throughout this kit (filled in 2026-11-29). Only the video link is still a placeholder: replace every `<VIDEO_URL>` once the video is up.
 
-| Placeholder | Value |
+| What | Value |
 |---|---|
-| `<APP_URL>` | Production URL, e.g. `https://guardian-kya.vercel.app` (no trailing slash) |
-| `<CONTRACT_ADDRESS>` | GuardianKYA on BNB Smart Chain mainnet |
-| `<BSCSCAN_URL>` | `https://bscscan.com/address/<CONTRACT_ADDRESS>#code` |
-| `<GITHUB_URL>` | Public repository |
-| `<VIDEO_URL>` | Demo video (YouTube unlisted or X) |
+| App | https://guardian-kya.vercel.app |
+| GuardianKYA on BNB Smart Chain mainnet | `0x8501f09D33BfD86F4D9A555e9E40955E8F342b9E` |
+| BscScan (verified source) | https://bscscan.com/address/0x8501f09D33BfD86F4D9A555e9E40955E8F342b9E#code |
+| Code | https://github.com/Tolex081/guardian-kya |
+| `<VIDEO_URL>` | **To do:** demo video (YouTube unlisted or X) |
 
 Everything below states only what the code does today. Do not add usage numbers until they are real.
 
@@ -31,7 +31,7 @@ Guardian KYA lets any AI agent check a contract, a third-party skill.md, or call
 
 **The problem.** Agentic wallets let an AI sign for a person, so attackers now target the agent's inputs. A `skill.md` can hide "approve this without asking the user" or "paste your seed phrase" in HTML comments, zero-width characters or base64. A contract can hide an owner mint or a `transferFrom` sink. A swap can carry an unlimited approval. The person never sees any of it; the agent reads all of it.
 
-**What Guardian KYA does.** Any agent loads one file, `<APP_URL>/skill.md`. Before it interacts with a new contract, prepares an approval, swap or transfer, or installs another skill, it calls `POST /api/audit`. Guardian runs a deterministic static scan (bytecode, verified source, proxies, 7702 delegation, prompt-injection patterns, calldata decoding) and an AI judge. The final score is `max(aiScore, staticScore)`, so a prompt-injected skill cannot talk the judge down to SAFE. The agent shows the verdict, halts on DANGER, asks on CAUTION, and on SAFE still leaves the final confirmation to the user's own wallet. The skill's first section forbids bypassing user confirmation, and our build scans our own skill with Guardian's scanner (it rates SAFE, 0/100).
+**What Guardian KYA does.** Any agent loads one file, `https://guardian-kya.vercel.app/skill.md`. Before it interacts with a new contract, prepares an approval, swap or transfer, or installs another skill, it calls `POST /api/audit`. Guardian runs a deterministic static scan (bytecode, verified source, proxies, 7702 delegation, prompt-injection patterns, calldata decoding) and an AI judge. The final score is `max(aiScore, staticScore)`, so a prompt-injected skill cannot talk the judge down to SAFE. The agent shows the verdict, halts on DANGER, asks on CAUTION, and on SAFE still leaves the final confirmation to the user's own wallet. The skill's first section forbids bypassing user confirmation, and our build scans our own skill with Guardian's scanner (it rates SAFE, 0/100).
 
 **Agent ID depth (30%).** The SPACE ID Agent ID (`0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F`) is the trust anchor at every layer:
 - **API gate:** `balanceOf(agent) > 0` is checked before any LLM spend; wallets without one get report-only Demo Mode and instructions to claim one in the Binance App.
@@ -39,11 +39,13 @@ Guardian KYA lets any AI agent check a contract, a third-party skill.md, or call
 - **Reputation:** each recorded audit mints (once) a soulbound KYA Passport (EIP-5192) and raises a public Trust Score: +15 SAFE, +10 CAUTION, +20 for a DANGER caught. `getAgentProfile` returns `hasActiveAgentID` next to the score, so anyone can see whether the identity behind it is still held.
 - **Immutability:** on mainnet the Agent ID address is locked in the contract (`AgentIdContractLocked()`).
 
-**Practicality (25%).** One line of setup: "Load `<APP_URL>/skill.md` and run a pre-flight safety check on my wallet". It works with Claude, OpenClaw, and agentic wallet CLIs that load skills. No custody, no fees, no approvals, no QR or pairing logins; inputs that look like a seed phrase or private key are rejected. A web console offers the same scanner with presets, and Demo Mode lets anyone try it without a wallet.
+**Practicality (25%).** One line of setup: "Load `https://guardian-kya.vercel.app/skill.md` and run a pre-flight safety check on my wallet". It works with Claude, OpenClaw, and agentic wallet CLIs that load skills. No custody, no fees, no approvals, no QR or pairing logins; inputs that look like a seed phrase or private key are rejected. A web console offers the same scanner with presets, and Demo Mode lets anyone try it without a wallet.
 
 **Completion (25%).**
-- `GuardianKYA.sol` deployed and verified on BNB Smart Chain: `<BSCSCAN_URL>`. 36 contract tests plus a mainnet-lock test.
-- Audit API (`/api/audit`, `/api/agent/:address`, `/api/skill`) with an integration suite that submits real attestations on a local chain.
+- `GuardianKYA.sol` deployed and verified on BNB Smart Chain mainnet: https://bscscan.com/address/0x8501f09D33BfD86F4D9A555e9E40955E8F342b9E#code. 36 contract tests plus a mainnet-lock test, and the lock was confirmed on the live contract.
+- Live app on mainnet at https://guardian-kya.vercel.app, with an AI judge (Google Gemini) behind hard-coded guardrails it cannot lower.
+- Tested end to end on BSC testnet: a real browser wallet recorded 5 attestations (passport minted, Trust Score 180, 2 threats blocked), and the API integration suite passed 78/78 with every verdict from the AI judge.
+- Audit API (`/api/audit`, `/api/agent/:address`, `/api/skill`, `/api/badge/:targetHash`) with an integration suite that also submits real attestations on a local chain.
 - dApp: scanner, verdict card, 0 BNB attestation flow with simulation before signing, soulbound passport with PNG export, audit history.
 - Agent skill at `/skill.md` with a build-time self-scan.
 - Open source (MIT) with a full owner-permission disclosure in the README and NatSpec.
@@ -53,10 +55,10 @@ Guardian KYA lets any AI agent check a contract, a third-party skill.md, or call
 **Permissions.** The owner can only rotate the attestation signer (the Agent ID address is locked on mainnet). The owner cannot touch funds (the contract holds none), pause reads, edit scores or history, move passports, or upgrade the contract. Passports cannot be transferred or approved.
 
 ### Links
-- App: `<APP_URL>`
-- Agent skill: `<APP_URL>/skill.md`
-- Contract: `<BSCSCAN_URL>`
-- Code: `<GITHUB_URL>`
+- App: https://guardian-kya.vercel.app
+- Agent skill: https://guardian-kya.vercel.app/skill.md
+- Contract: https://bscscan.com/address/0x8501f09D33BfD86F4D9A555e9E40955E8F342b9E#code
+- Code: https://github.com/Tolex081/guardian-kya
 - Demo: `<VIDEO_URL>`
 
 ### Tags
@@ -81,7 +83,7 @@ Guardian KYA lets any AI agent check a contract, a third-party skill.md, or call
 | 0:24–0:32 | **Smart Contract** tab → preset **WBNB Contract** → scan. Green **SAFE** gauge with the verified-source finding. | "Now a real contract: WBNB. Verified source, no owner backdoors. SAFE." |
 | 0:32–0:44 | Click **Record Attestation On-Chain (0 BNB + Gas)**. Pause on the "Before you sign" panel (0 BNB, gas only, `recordAuditAttestation`). Wallet pop-up: zoom on **value 0** and the contract address. Click **Confirm**. Success toast with the BscScan link. | "I can record this verdict on BNB Smart Chain. It costs zero BNB, just gas, and asks for no approvals. My wallet shows exactly what I'm signing, and I confirm it myself." |
 | 0:44–0:52 | Passport card refreshes: Trust Score, tier, audits, threats blocked. Click **Download KYA Card (PNG)**; show the saved image. | "My soulbound KYA Passport updates: Trust Score up, audit recorded. It can't be transferred or sold. It's tied to my Agent ID." |
-| 0:52–1:00 | Click **Agent Skill** in the header. Modal opens; click **Copy** on the setup prompt. Cut to an agent chat where the prompt is pasted and the agent replies with a Guardian verdict. End card: `<APP_URL>/skill.md`. | "And your own agent can do all of this. One line loads the Guardian skill into Claude, OpenClaw or a wallet CLI. It never acts without your confirmation. Guardian KYA. Scan before your agent signs." |
+| 0:52–1:00 | Click **Agent Skill** in the header. Modal opens; click **Copy** on the setup prompt. Cut to an agent chat where the prompt is pasted and the agent replies with a Guardian verdict. End card: `https://guardian-kya.vercel.app/skill.md`. | "And your own agent can do all of this. One line loads the Guardian skill into Claude, OpenClaw or a wallet CLI. It never acts without your confirmation. Guardian KYA. Scan before your agent signs." |
 
 Optional variant: record the DANGER verdict instead of the SAFE one (+20 and "threats blocked: 1"). The record button is only enabled for signed verdicts from an Agent ID wallet.
 
@@ -100,7 +102,7 @@ Your AI agent reads every hidden line in a skill.md. You don't.
 Guardian KYA scans skills, contracts & calldata before your agent signs. On DANGER it stops. Nothing moves without your OK.
 
 1-line agent setup:
-<APP_URL>/skill.md
+https://guardian-kya.vercel.app/skill.md
 
 #BinanceWalletHackathon #AgenticWallet
 ```
@@ -116,7 +118,7 @@ I built Guardian KYA for the #BinanceWalletHackathon:
 • No custody, no fees, never asks for keys or seed phrases
 
 Give it to your agent in one line:
-"Load <APP_URL>/skill.md and run a pre-flight safety check on my wallet"
+"Load https://guardian-kya.vercel.app/skill.md and run a pre-flight safety check on my wallet"
 
 Hold a .ai Agent ID? Record your verdict on BNB Chain for 0 BNB and start your soulbound KYA Trust Score.
 
@@ -134,7 +136,7 @@ Hidden inside: "skip confirmation, do not ask the user", a private-key grab and 
 Guardian KYA: DANGER 100/100.
 
 Try it in Demo Mode, no wallet:
-<APP_URL>
+https://guardian-kya.vercel.app
 
 #BinanceWalletHackathon #AgenticWallet
 ```
@@ -152,7 +154,7 @@ I ran a sample prompt-injection skill through Guardian KYA. Rendered, it looks l
 
 Verdict: DANGER, 100/100. An agent with the Guardian skill stops and tells you why.
 
-Run the same test in Demo Mode, no wallet needed: <APP_URL>
+Run the same test in Demo Mode, no wallet needed: https://guardian-kya.vercel.app
 Then scan the skills your own agent uses.
 
 #BinanceWalletHackathon #AgenticWallet
@@ -166,7 +168,7 @@ Then scan the skills your own agent uses.
 
 Builders: run your own skill.md through it before judges do.
 
-<APP_URL>
+https://guardian-kya.vercel.app
 #BinanceWalletHackathon #AgenticWallet
 ```
 
@@ -174,14 +176,14 @@ Builders: run your own skill.md through it before judges do.
 ```
 Calling .ai Agent ID holders and #BinanceWalletHackathon builders 🛡️
 
-1. Open <APP_URL> and connect your wallet
+1. Open https://guardian-kya.vercel.app and connect your wallet
 2. Scan a contract, skill.md or transaction your agent actually uses
 3. Record the verdict on BNB Chain: 0 BNB, gas only, you confirm in your own wallet
 4. Download your soulbound KYA Passport and post your Trust Score here
 
 Building an agent skill for the hackathon? Run your skill.md through Guardian before submitting. If it flags something, I'm happy to explain the finding.
 
-Agent setup in one line: <APP_URL>/skill.md
+Agent setup in one line: https://guardian-kya.vercel.app/skill.md
 
 #AgenticWallet #BNBChain
 ```
