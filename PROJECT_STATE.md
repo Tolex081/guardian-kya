@@ -23,9 +23,31 @@
 | 3 | dApp UI in `/frontend`: wallet, scanner, verdict, attestation, passport card, history | Done. tsc, eslint and `next build` are clean. Browser-verified in Demo Mode and with a mock injected wallet. The on-chain write path has **not** been run from the UI (see "Phase 3 verification") |
 | 4 | Agent skill (`/skill.md`, `GET /api/skill`), "Agent Skill" modal + banner, root `README.md` with permission disclosure, `SUBMISSION_PACK.md`, `LICENSE` | Done. tsc, eslint and `next build` are clean; `npm run check:skill` passes; the live API rates our own skill SAFE 0/100; modal browser-verified on desktop and mobile (see "Phase 4 verification") |
 | 4.5 | Collective Immune Memory (`collectiveMemory` in `/api/audit`, scanner panel), KYA Shield badge (`GET /api/badge/[targetHash]`, embed drawer, `/?target=`), skill v1.1.0. **`GuardianKYA.sol` unchanged** | Done. tsc, eslint, `check:skill` and `next build` clean; verified end to end against a local Hardhat GuardianKYA with real attestations (see "Phase 4.5 verification") |
-| 5 | Deploy (testnet, then mainnet), BscScan verify, Vercel, real LLM key, demo video, submit | In progress. **Testnet done** and the real-wallet on-chain path is verified from the UI. **Vercel production is live on testnet** with the Gemini AI judge (see "Phase 5: BSC testnet" and "Vercel deployment") |
+| 5 | Deploy (testnet, then mainnet), BscScan verify, Vercel, real LLM key, demo video, submit | In progress. **Testnet done** and the real-wallet on-chain path is verified from the UI. **Mainnet deployed and verified** (2026-11-29), and **Vercel production switched to mainnet** the same day (it ran on testnet before) with the Gemini AI judge (see "Phase 5: BSC testnet" and "Vercel deployment") |
 
-Not done yet: no mainnet deployment (and so no mainnet BscScan verification). Production runs against BSC testnet until then. Testnet contracts are verified on BscScan, and the LLM path runs against Gemini both locally and in production.
+**GuardianKYA is live and verified on BSC mainnet, and Vercel production runs on mainnet** (see "Phase 5: BSC mainnet"). Not done yet: a real-wallet attestation on mainnet (needs a wallet with a real Agent ID), the agent end-to-end check through Claude, the video and the DoraHacks submission. Testnet contracts are verified on BscScan, and the LLM path runs against Gemini both locally and in production.
+
+## Phase 5: BSC mainnet (2026-11-29)
+Record: `contracts/deployments/bsc.json`.
+| What | Address |
+|---|---|
+| GuardianKYA ([BscScan, verified](https://bscscan.com/address/0x8501f09D33BfD86F4D9A555e9E40955E8F342b9E#code)) | `0x8501f09D33BfD86F4D9A555e9E40955E8F342b9E` |
+| Agent ID (official SPACE ID, locked on 56) | `0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F` |
+| Owner (the user's own browser wallet) | `0x57D1d4DC4e3F05f68ffe78D61193558e0EC71961` |
+| Deployer (throwaway, no powers; key in `contracts/.env`) | `0xCCa0E2Ab3c0F1C6acf4Bb80Bf277d8e9C24DF297` |
+| Attestation signer (key in `frontend/.env.production.local`) | `0xabC760cc090430eB03468dCB9D0aD8cD8dBDD002` |
+
+- Deploy tx `0xab9cdcee…cb039a`, block 136,497,876, 3,244,324 gas at 0.05 gwei.
+- Read back on-chain: owner, signer, `agentIdContract` and name/symbol correct; `pendingOwner` is zero; `setAgentIdContract` called from the owner reverts with `AgentIdContractLocked`.
+- `contracts/.env` now holds the mainnet config; the testnet config is in `contracts/.env.testnet`.
+- `frontend/.env.production.local` holds the mainnet server values for Vercel: `GUARDIAN_CHAIN_ID=56`, `NEXT_PUBLIC_GUARDIAN_CHAIN_ID=56`, `GUARDIAN_KYA_ADDRESS` / `NEXT_PUBLIC_GUARDIAN_KYA_ADDRESS` = `0x8501…2b9E`, `GUARDIAN_RPC_URL`, and the new `ATTESTATION_SIGNER_PRIVATE_KEY`. `frontend/.env.local` still points at testnet for local dev.
+- **Vercel switched to mainnet (2026-11-29).** Those six production env vars were overwritten with `vercel env add <NAME> --environment production --force --sensitive|--no-sensitive` (values piped from `.env.production.local`; server vars Secret, `NEXT_PUBLIC_*` Config), then `vercel redeploy https://guardian-kya.vercel.app --environment production`. CLI 66 note: the positional environment argument and `env rm -y` no longer work. Checked on the live site:
+  - `GET /api/agent/0x57D1…1961` → 200, `chainId 56`, contract `0x8501…2b9E`, `hasActiveAgentID false`, empty profile.
+  - Agent-gated `POST /api/audit` from that wallet → 403 (no real Agent ID on mainnet; the testnet mock grant does not carry over).
+  - Demo scans: unlimited approve DANGER 75, WBNB SAFE 0. Gemini answered once in 42 s; other calls hit the 45 s timeout or a 503 (overloaded) and used the deterministic fallback. The free-tier Gemini key is still in production.
+  - The client bundle carries only the mainnet address (`0x8501…`) and chain `56`; the testnet address no longer appears. `/skill.md` uses `https://guardian-kya.vercel.app`.
+- Wallets need a real Agent ID (claimed in the Binance App: Wallet > Agent ID) to get signed verdicts and record on mainnet.
+- **RPC gotcha:** from the user's network, Binance's own RPC hosts (`bsc-dataseed.binance.org`, `bsc-dataseed1.bnbchain.org`) do not resolve (DNS). `bsc-dataseed1.defibit.io` and `bsc-rpc.publicnode.com` work. publicnode returns pending contract-creation txs with `to: ""`, which crashes ethers' `deploy()` *after* broadcasting, so `contracts/.env` now uses defibit. If a deploy crashes after printing a tx hash, look up the receipt and never re-run blindly.
 
 ## Phase 5: BSC testnet (2026-11-27)
 Record: `contracts/deployments/bscTestnet.json`.
@@ -62,7 +84,7 @@ Record: `contracts/deployments/bscTestnet.json`.
 
 ### Vercel deployment (configured for BSC testnet, 2026-11-27)
 - **Production URL:** `https://guardian-kya.vercel.app` (also the GitHub repo homepage). Vercel project `guardian-kya`, root directory `frontend`, linked locally in `frontend/.vercel/` (gitignored). Production redeploys from pushes to `main`.
-- **Network: BSC testnet (97)**, pointing at `GuardianKYA` `0x1630c5CFCECC80E1A74f053612cc87c2913db7de` and signer `0xA1AD…219b`. Before this, production was set to chain 56 with no contract address; it was switched to 97 because mainnet is not deployed yet. **Switch back to 56 after the mainnet deploy.**
+- **Network: BSC testnet (97)**, pointing at `GuardianKYA` `0x1630c5CFCECC80E1A74f053612cc87c2913db7de` and signer `0xA1AD…219b`. Before this, production was set to chain 56 with no contract address; it was switched to 97 because mainnet is not deployed yet. **Done 2026-11-29: production is now on 56** (see "Phase 5: BSC mainnet"); the rest of this section describes the earlier testnet setup.
 - **Production env vars** (19). Server variables are stored as Sensitive; the `NEXT_PUBLIC_*` ones as Config.
   - Already there: `LLM_EFFORT`, `LLM_TIMEOUT_MS`, `BSC_RPC_URL`, `NEXT_PUBLIC_BSC_RPC_URL`, `AUDIT_RATE_LIMIT_PER_MINUTE`, `DEMO_MODE_ENABLED`, `DEMO_RATE_LIMIT_PER_MINUTE`.
   - Overwritten with the testnet / Gemini values from `frontend/.env.local`: `AI_PROVIDER` (`openai`), `GUARDIAN_CHAIN_ID` (`97`), `NEXT_PUBLIC_GUARDIAN_CHAIN_ID` (`97`).
