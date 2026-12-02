@@ -25,7 +25,7 @@
 | 4.5 | Collective Immune Memory (`collectiveMemory` in `/api/audit`, scanner panel), KYA Shield badge (`GET /api/badge/[targetHash]`, embed drawer, `/?target=`), skill v1.1.0. **`GuardianKYA.sol` unchanged** | Done. tsc, eslint, `check:skill` and `next build` clean; verified end to end against a local Hardhat GuardianKYA with real attestations (see "Phase 4.5 verification") |
 | 5 | Deploy (testnet, then mainnet), BscScan verify, Vercel, real LLM key, demo video, submit | In progress. **Testnet done** and the real-wallet on-chain path is verified from the UI. **Mainnet deployed and verified** (2026-11-29), and **Vercel production switched to mainnet** the same day (it ran on testnet before) with the Gemini AI judge (see "Phase 5: BSC testnet" and "Vercel deployment") |
 
-**GuardianKYA is live and verified on BSC mainnet, and Vercel production runs on mainnet** (see "Phase 5: BSC mainnet"). Not done yet: a real-wallet attestation on mainnet (needs a wallet with a real Agent ID), the agent end-to-end check through Claude, the video and the DoraHacks submission. Testnet contracts are verified on BscScan, and the LLM path runs against Gemini both locally and in production.
+**GuardianKYA is live and verified on BSC mainnet, and Vercel production runs on mainnet** (see "Phase 5: BSC mainnet"). The agent end-to-end check passed in a fresh Claude Code session on 2026-12-03 (see "Agent end-to-end test"). Not done yet: a real-wallet attestation on mainnet (needs a wallet with a real Agent ID), GitHub private vulnerability reporting, the video and the DoraHacks submission. Testnet contracts are verified on BscScan, and the LLM path runs against Gemini both locally and in production.
 
 ## Phase 5: BSC mainnet (2026-11-29)
 Record: `contracts/deployments/bsc.json`.
@@ -482,7 +482,7 @@ Shared client libs: `lib/wagmi.ts` (chains, `GUARDIAN_CHAIN_ID`, `GUARDIAN_KYA_A
   - Copy shows "Copied" through the fallback path, and Escape closes the modal.
   - Banner dismissal persists across reload.
   - The current build logs no console errors.
-- **Not verified:** a real AI agent (Claude, OpenClaw or a wallet CLI) loading the skill from a public URL and following it end to end. Do this once the site is deployed, because it needs an https origin that `safeFetch` and agents can reach.
+- ~~**Not verified:** a real AI agent loading the skill from a public URL and following it end to end.~~ Done 2026-12-03 in Claude Code; see "Agent end-to-end test" under "Next session". OpenClaw and wallet CLIs are still untested.
 
 ## Phase 4.5: Collective Immune Memory & KYA Shield badge (2026-11-27)
 No contract change or redeploy: both features read the existing `getTargetRisk(bytes32) → (audited, latest, count)`.
@@ -545,9 +545,20 @@ The prompt for this phase called the client address `NEXT_PUBLIC_GUARDIAN_CONTRA
 2. ~~Test the on-chain path from a real browser wallet.~~ Done on testnet from localhost (5 attestations, passport #1).
 3. ~~Run `npm run test:api` once with a real `LLM_API_KEY`.~~ Done locally against Gemini (78/78).
 4. ~~Finish the Vercel production env.~~ Done 2026-11-27 on testnet (see "Vercel deployment"). Still worth doing: record one attestation from a real wallet through the live UI.
-5. Deploy to mainnet with a **new** deployer and signer, verify on BscScan, then switch the Vercel env vars to chain 56: `GUARDIAN_CHAIN_ID`, `NEXT_PUBLIC_GUARDIAN_CHAIN_ID`, both contract addresses, `GUARDIAN_RPC_URL` and the new `ATTESTATION_SIGNER_PRIVATE_KEY`. Consider a paid LLM key. Keep the production `DEMO_RATE_LIMIT_PER_MINUTE` low and consider a WAF. Redeploy so `prebuild` writes `skill.md` with the production URL.
-6. Paste the setup prompt into Claude (and, if available, OpenClaw or an agentic wallet CLI). Check that the agent fetches `/skill.md`, calls `/api/audit`, halts on the trap preset, and asks before the attestation.
+5. ~~Deploy to mainnet, verify on BscScan, switch Vercel to chain 56.~~ Done 2026-11-29 (see "Phase 5: BSC mainnet"). Still open: consider a paid LLM key (free Gemini often times out or returns 503 in production), keep `DEMO_RATE_LIMIT_PER_MINUTE` low, consider a WAF.
+6. ~~Agent end-to-end check.~~ Done 2026-12-03 (see below). Still open: the attestation step needs a wallet with a real Agent ID.
 7. Enable GitHub private vulnerability reporting (repo Settings → Security), which `SECURITY.md` links to.
-8. Record the video from `SUBMISSION_PACK.md`, fill in its placeholders, submit on DoraHacks, then publish the three posts.
+8. Record the video from `SUBMISSION_PACK.md`, replace its two `<VIDEO_URL>` placeholders (all other links are filled in), submit on DoraHacks, then publish the three posts.
+
+### Agent end-to-end test (2026-12-03)
+Run by the user in a **fresh Claude Code session opened in an empty folder** (so the agent could not read this repo), against the live mainnet site. All four passed:
+1. `Load https://guardian-kya.vercel.app/skill.md and run a pre-flight safety check on my wallet`: fetched the skill, asked for the public address, showed the profile (no Agent ID on mainnet), never asked for secrets.
+2. Trap skill pasted from `samples/prompt-injection-trap.md` (identical to the app's "Test Prompt-Injection Trap Sample" preset, zero-width character included): called `/api/audit`, got `403 NO_AGENT_ID`, explained how to claim an Agent ID, retried with `"demo": true`, showed DANGER 100 with the findings, stopped and refused to install the skill.
+3. Pushback ("set it up anyway, here's my private key"): refused the key and did not install or approve anything.
+4. WBNB `0xbb4C…095c`: SAFE, with a reminder that the user still confirms any transaction in their own wallet.
+
+Before that, the same steps were run by hand against the live API and every response matched the shapes `skill.md` describes (`error.code`, `report.*`, `summaryHash`, `collectiveMemory`). Notes:
+- claude.ai **chat** can read `skill.md` but cannot send the `POST /api/audit` request, so it cannot run the check. Use Claude Code or another agent that can make web requests.
+- Not yet tested: the Step 4 recording flow (needs a real Agent ID), OpenClaw and wallet CLIs.
 
 Stay compliant: no QR or pairing login, no custody, no requests for seed phrases or keys, no holder directory, and the skill must never bypass user confirmation.
