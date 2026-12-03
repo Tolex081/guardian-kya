@@ -181,6 +181,10 @@ function DemoSwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   );
 }
 
+/** Phone users have no extensions; wallet apps' built-in browsers inject a provider instead (no QR or pairing). */
+const MOBILE_WALLET_HINT =
+  "On your phone? Open this page in the Binance App's built-in browser (Wallet, then the DApp browser) and connect from there. Your .ai Agent ID wallet lives in that app.";
+
 function ConnectButton() {
   const { address, isConnected, connector } = useConnection();
   const connectors = useConnectors();
@@ -261,7 +265,7 @@ function ConnectButton() {
       {open && (
         <div role="menu" className="absolute right-0 mt-2 w-76 border border-line-strong bg-ground py-2 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)]">
           <p className="px-3 pb-2 text-[12px] leading-relaxed text-ink-faint">
-            Browser extension wallets only. Guardian never shows QR codes, never asks for pairing codes, seed phrases or private keys.
+            Browser wallets only: an extension, or a wallet app&apos;s built-in browser. Guardian never shows QR codes, never asks for pairing codes, seed phrases or private keys.
           </p>
           <div className="border-y border-line py-1">
             {options.map((c) => (
@@ -285,12 +289,13 @@ function ConnectButton() {
             ))}
           </div>
           <p className="px-3 pt-2 text-[12px] text-ink-faint">Works with Binance Wallet extension, MetaMask, Rabby and Trust Wallet.</p>
+          <p className="px-3 pt-2 text-[12px] leading-relaxed text-ink-dim">{MOBILE_WALLET_HINT}</p>
         </div>
       )}
       {error && !open && (
         <p role="alert" className="absolute right-0 mt-2 w-72 border border-danger bg-ground p-3 text-[12px] leading-relaxed text-danger">
           {/ProviderNotFound|Provider not found/i.test(error.message)
-            ? "No browser wallet found. Install the Binance Wallet, MetaMask, Rabby or Trust Wallet extension, or use Demo Mode."
+            ? `No browser wallet found. Install the Binance Wallet, MetaMask, Rabby or Trust Wallet extension, or use Demo Mode. ${MOBILE_WALLET_HINT}`
             : describeTxError(error)}
         </p>
       )}
