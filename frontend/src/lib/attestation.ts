@@ -5,7 +5,7 @@
  * transactions, and the attestation is only usable by `agent` itself (msg.sender is bound
  * into the digest), so the user submits their own 0-BNB transaction.
  */
-import { Contract, Wallet, getAddress, sha256, toUtf8Bytes, verifyTypedData } from "ethers";
+import { Contract, Interface, Wallet, getAddress, sha256, toUtf8Bytes, verifyTypedData } from "ethers";
 import { serverConfig } from "./config";
 import {
   AGENT_ID_ABI,
@@ -123,8 +123,17 @@ export interface AttestationPayload {
     chainId: number;
     functionName: "recordAuditAttestation";
     args: [string, number, number, number, string, string];
+    /**
+     * The same call ABI-encoded with the signature already appended, for wallets that only take
+     * raw calldata (e.g. Binance Agentic Wallet: `baw contract-call preview --inputData <data>`).
+     * Send it from `agent` to `address` with `value` 0.
+     */
+    data: string;
+    value: "0";
   };
 }
+
+const GUARDIAN_INTERFACE = new Interface(GUARDIAN_KYA_ABI);
 
 export async function signAttestation(params: {
   agent: string;
@@ -178,6 +187,16 @@ export async function signAttestation(params: {
         chainId,
         functionName: "recordAuditAttestation",
         args: [message.targetHash, message.targetType, message.riskLevel, message.riskScore, message.summaryHash, message.deadline],
+        data: GUARDIAN_INTERFACE.encodeFunctionData("recordAuditAttestation", [
+          value.targetHash,
+          value.targetType,
+          value.riskLevel,
+          value.riskScore,
+          value.summaryHash,
+          value.deadline,
+          signature,
+        ]),
+        value: "0",
       },
     },
   };

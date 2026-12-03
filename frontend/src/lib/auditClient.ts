@@ -56,6 +56,9 @@ export interface AttestationPayload {
     chainId: number;
     functionName: "recordAuditAttestation";
     args: [Hex, number, number, number, string, string];
+    /** ABI-encoded call with the signature appended (for raw-calldata wallets such as Binance Agentic Wallet). */
+    data?: Hex;
+    value?: "0";
   };
 }
 

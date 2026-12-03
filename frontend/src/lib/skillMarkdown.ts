@@ -13,7 +13,7 @@
  */
 
 export const SKILL_NAME = "guardian-kya";
-export const SKILL_VERSION = "1.1.0";
+export const SKILL_VERSION = "1.2.0";
 export const AGENT_ID_CONTRACT = "0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F";
 
 /** Phrases `check-skill.ts` requires in the rendered skill (the confirmation guarantees). */
@@ -179,12 +179,26 @@ Ask the user first, for example:
 
 Only after a clear yes:
 
-1. Call \`attestationPayload.contractCall.functionName\` (\`recordAuditAttestation(bytes32,uint8,uint8,uint8,string,uint256,bytes)\`) on \`attestationPayload.contractCall.address\`, chain \`attestationPayload.contractCall.chainId\`, with the arguments \`[...attestationPayload.contractCall.args, signature]\`.
+1. Call \`attestationPayload.contractCall.functionName\` (\`recordAuditAttestation(bytes32,uint8,uint8,uint8,string,uint256,bytes)\`) on \`attestationPayload.contractCall.address\`, chain \`attestationPayload.contractCall.chainId\`, with the arguments \`[...attestationPayload.contractCall.args, signature]\`. The same call is already ABI-encoded, signature included, in \`attestationPayload.contractCall.data\`, for wallets that take raw calldata.
 2. Send it **from \`agentAddress\`** with **value 0**. The signature is bound to that address and expires at \`attestationPayload.message.deadline\` (about 15 minutes).
 3. Hand the transaction to the user's wallet so they can review and confirm it. Do not use any option that confirms or signs automatically.
 4. When it is mined, share the transaction hash and invite the user to view their passport at \`${B}\`.
 
 If the deadline has passed, run the audit again to get a fresh signature. If you see \`attestationError\` instead of a signature, tell the user the report is valid but cannot be recorded right now, and show \`attestationError.message\`.
+
+### Recording with a Binance Agentic Wallet (\`baw\` CLI)
+
+Use this when the user's agent wallet is a Binance Agentic Wallet that is already connected (\`baw wallet status --json\` returns \`CONNECTED\`). Guardian does not set that connection up: follow Binance's own \`binance-agentic-wallet\` skill for sign-in and for the Binance App setting that allows custom contract calls. Only the user can turn that setting on. The wallet's BSC address must be the \`agentAddress\` you audited with.
+
+1. Ask the user first (the question above). Only after a clear yes, preview the call:
+   \`\`\`bash
+   baw contract-call preview --binanceChainId 56 --from <agentAddress> --to <attestationPayload.contractCall.address> --value 0 --inputData <attestationPayload.contractCall.data> --json
+   \`\`\`
+2. Show the user Binance's preview: \`parsedTx\`, \`simulationResult\` and \`risks\`. It should only mint or update the Guardian KYA Passport, with empty \`allowanceChanges\` and \`authorityChanges\`. If the preview fails, shows a token approval or transfer, or lists any risk, stop and tell the user.
+3. Wait for the user's explicit yes to that preview. Never run the next command without it, and never chain preview and execute in one step.
+4. Run \`baw contract-call execute --requestId <requestId> --json\`. If it returns \`PENDING_CONFIRMATION\`, tell the user to approve the order in the Binance App. When it returns \`BROADCASTED\`, share the \`txHash\`.
+
+A preview expires after a few minutes and the signature after about 15, so run the audit, the preview and the execute close together. If either has expired, start again from Step 1.
 
 ## Read a profile
 

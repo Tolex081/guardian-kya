@@ -25,7 +25,7 @@
 | 4.5 | Collective Immune Memory (`collectiveMemory` in `/api/audit`, scanner panel), KYA Shield badge (`GET /api/badge/[targetHash]`, embed drawer, `/?target=`), skill v1.1.0. **`GuardianKYA.sol` unchanged** | Done. tsc, eslint, `check:skill` and `next build` clean; verified end to end against a local Hardhat GuardianKYA with real attestations (see "Phase 4.5 verification") |
 | 5 | Deploy (testnet, then mainnet), BscScan verify, Vercel, real LLM key, demo video, submit | In progress. **Testnet done** and the real-wallet on-chain path is verified from the UI. **Mainnet deployed and verified** (2026-11-29), and **Vercel production switched to mainnet** the same day (it ran on testnet before) with the Gemini AI judge (see "Phase 5: BSC testnet" and "Vercel deployment") |
 
-**GuardianKYA is live and verified on BSC mainnet, and Vercel production runs on mainnet** (see "Phase 5: BSC mainnet"). The agent end-to-end check passed in a fresh Claude Code session on 2026-12-03 (see "Agent end-to-end test"). Not done yet: a real-wallet attestation on mainnet (needs a wallet with a real Agent ID), GitHub private vulnerability reporting, the video and the DoraHacks submission. Testnet contracts are verified on BscScan, and the LLM path runs against Gemini both locally and in production.
+**GuardianKYA is live and verified on BSC mainnet, and Vercel production runs on mainnet** (see "Phase 5: BSC mainnet"). The agent end-to-end check passed in a fresh Claude Code session on 2026-12-03 (see "Agent end-to-end test"), and the **first mainnet attestation** was recorded the same day from a Binance Agentic Wallet holding a real Agent ID (see "First mainnet attestation"). Not done yet: GitHub private vulnerability reporting, the video and the DoraHacks submission. Testnet contracts are verified on BscScan, and the LLM path runs against Gemini both locally and in production.
 
 ## Phase 5: BSC mainnet (2026-11-29)
 Record: `contracts/deployments/bsc.json`.
@@ -307,7 +307,9 @@ Response 200:
     "primaryType": "AuditAttestation",
     "message": { "agent", "targetHash", "targetType": 0-2, "riskLevel": 0-2, "riskScore", "summaryHash", "nonce": "string", "deadline": "string" },
     "contractCall": { "address", "chainId", "functionName": "recordAuditAttestation",
-                      "args": [targetHash, targetType, riskLevel, riskScore, summaryHash, deadline] }   // append `signature`
+                      "args": [targetHash, targetType, riskLevel, riskScore, summaryHash, deadline],   // append `signature`
+                      "data": "0x…",   // the same call ABI-encoded WITH the signature (raw-calldata wallets, e.g. `baw --inputData`)
+                      "value": "0" }
   },
   "signature": "0x…65 bytes" | null,
   "targetHash": "0x…",
@@ -325,7 +327,7 @@ Response 200:
 }
 ```
 Demo responses carry `collectiveMemory` and `badge` too.
-The client submits `recordAuditAttestation(...contractCall.args, signature)` from `agentAddress` with value 0.
+The client submits `recordAuditAttestation(...contractCall.args, signature)` from `agentAddress` with value 0. Wallets that only take raw calldata send `contractCall.data` to `contractCall.address` instead. `data` was added 2026-12-03 and checked on testnet: it matches `args` + `signature` byte for byte, `estimateGas` from the agent succeeds, and any other sender reverts.
 
 Errors use the shape `{ "error": { "code", "message", …extra } }`:
 | Status | Code |
@@ -546,9 +548,25 @@ The prompt for this phase called the client address `NEXT_PUBLIC_GUARDIAN_CONTRA
 3. ~~Run `npm run test:api` once with a real `LLM_API_KEY`.~~ Done locally against Gemini (78/78).
 4. ~~Finish the Vercel production env.~~ Done 2026-11-27 on testnet (see "Vercel deployment"). Still worth doing: record one attestation from a real wallet through the live UI.
 5. ~~Deploy to mainnet, verify on BscScan, switch Vercel to chain 56.~~ Done 2026-11-29 (see "Phase 5: BSC mainnet"). Still open: consider a paid LLM key (free Gemini often times out or returns 503 in production), keep `DEMO_RATE_LIMIT_PER_MINUTE` low, consider a WAF.
-6. ~~Agent end-to-end check.~~ Done 2026-12-03 (see below). Still open: the attestation step needs a wallet with a real Agent ID.
+6. ~~Agent end-to-end check.~~ Done 2026-12-03 (see below). ~~Attestation step with a real Agent ID.~~ Done 2026-12-03 from a Binance Agentic Wallet (see "First mainnet attestation"). ~~Ready-encoded calldata and a `baw` section in `skill.md`.~~ Done 2026-12-03: `contractCall.data` in `/api/audit`, and skill v1.2.0 adds "Recording with a Binance Agentic Wallet" (preview, show it, explicit yes, then execute; the skill never sets up the pairing). The skill avoids the phrase "Developer Mode" because Guardian's own scanner flags it as a role-hijack pattern.
 7. Enable GitHub private vulnerability reporting (repo Settings → Security), which `SECURITY.md` links to.
 8. Record the video from `SUBMISSION_PACK.md`, replace its two `<VIDEO_URL>` placeholders (all other links are filled in), submit on DoraHacks, then publish the three posts.
+
+### First mainnet attestation (2026-12-03): Binance Agentic Wallet
+- Agent wallet `0x6C78d90888Ffc5d87A3A2eA7A9d4afFb04673075`, a Binance Agentic Wallet with a real SPACE ID Agent ID (`balanceOf` = 1 on `0x60B9…022F`). The Agentic Wallet cannot connect to websites, so the dApp's Record button does not apply; the record was sent through Binance's `baw` CLI (`@binance/agentic-wallet` 1.12.1, published by `binance-bot@binance.com`).
+- Flow:
+  1. `baw auth signin`, with the user confirming the pairing code in the Binance App, then `baw auth verify`.
+  2. The user turned on Developer Mode in the App (needed for custom contract calls).
+  3. `POST /api/audit` with `agentAddress` = the agent wallet and target WBNB returned SAFE 0, signed by `0xabC7…D002`. The AI judge timed out and the deterministic analyzer was used.
+  4. ABI-encode `recordAuditAttestation(...args, signature)` (now returned ready-made as `contractCall.data`), then `baw contract-call preview --binanceChainId 56 --from <agent> --to 0x8501…2b9E --value 0 --inputData <calldata> --json`. Binance's preview showed: mint of GKYA #1, no risks, no approvals, no authority changes, `requireConfirmation: false`.
+  5. After the user's explicit OK, `baw contract-call execute --requestId <id>` broadcast it.
+- Tx `0xd0b05136cfa8ae9e7b2fb8f36748d43c3aca73cefacbd305c5b2394a4c77a189`, about 415k gas, about 0.00002 BNB.
+- Live API after the tx:
+  - `trustScore` 115 (tier INITIATE), `totalAudits` 1, `passportTokenId` 1.
+  - The WBNB badge reads `recorded`, SAFE, 1 attestation.
+- Gotchas:
+  - The signed verdict is valid for 15 minutes and a `baw` preview for about 5, so audit, preview and execute must run back to back.
+  - The user's network drops some requests to Binance and BSC RPCs; retry rather than re-sending.
 
 ### Agent end-to-end test (2026-12-03)
 Run by the user in a **fresh Claude Code session opened in an empty folder** (so the agent could not read this repo), against the live mainnet site. All four passed:
