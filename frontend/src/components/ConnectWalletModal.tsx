@@ -12,7 +12,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type Keyboard
 import { ExternalLink, Info, Loader2, Wallet, X } from "lucide-react";
 import { useConnect, useConnectors, useSwitchChain, type Connector } from "wagmi";
 import { CopyField, useSiteOrigin } from "./CopyField";
-import { skillSetupPrompt } from "./SkillInstallModal";
+import { SkillInstallCommand, skillSetupPrompt } from "./SkillInstallModal";
 import { SweepButton, SweepLink } from "./Sweep";
 import { AgenticLookupForm, WATCH_MODE_HINT, WATCH_MODE_LABEL, revealPassportPanel } from "./WatchMode";
 import { useGuardianSession } from "./Web3Provider";
@@ -284,7 +284,8 @@ function AgenticWalletGuide({
               Your Binance Agentic Wallet is isolated from the Chrome extension and connects through your desktop AI agent (Claude, OpenClaw, Cursor) via Binance&apos;s official{" "}
               <code className="font-mono text-[12px] text-ink">baw</code> skill.
             </p>
-            <h4 className="readout-label mt-4">Paste this into your agent</h4>
+            <SkillInstallCommand className="mt-4" />
+            <h4 className="readout-label mt-5">No install? Paste this into your agent</h4>
             <CopyField value={skillSetupPrompt(origin)} label="Copy agent setup prompt" multiline />
             <p className="mt-3 flex gap-2.5 border-l-2 border-caution py-0.5 pl-3 text-[12.5px] leading-relaxed text-ink-dim">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-caution" aria-hidden />

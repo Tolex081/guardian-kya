@@ -1,17 +1,46 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { Check, ExternalLink, X } from "lucide-react";
+import { Check, ExternalLink, Terminal, X } from "lucide-react";
 import { CopyField, useSiteOrigin } from "./CopyField";
 import { SweepButton, SweepLink } from "./Sweep";
+import { SKILL_EXAMPLE_PROMPTS, SKILL_INSTALL_COMMAND } from "@/lib/skillMarkdown";
 import { T } from "@/lib/theme";
 
 export function skillSetupPrompt(origin: string): string {
   return `Load ${origin}/skill.md and run a pre-flight safety check on my wallet`;
 }
 
+/**
+ * "1-Time Skill Install (Terminal)": the `npx skills add` command that installs Guardian KYA into
+ * Claude Code, Cursor, Codex or OpenClaw, plus the everyday prompts that trigger it afterwards.
+ */
+export function SkillInstallCommand({ className = "" }: { className?: string }) {
+  return (
+    <div className={`border-l-2 border-accent pl-3.5 ${className}`}>
+      <h4 className="readout-label flex items-center gap-2">
+        <Terminal className="h-3.5 w-3.5 text-accent" aria-hidden />
+        1-Time Skill Install (Terminal)
+      </h4>
+      <CopyField value={SKILL_INSTALL_COMMAND} label="Copy skill install command" mono multiline />
+      <p className="mt-2.5 text-[12.5px] leading-relaxed text-ink-dim">
+        Installs into Claude Code, Cursor, Codex or OpenClaw. After that, just ask your agent:
+      </p>
+      <ul className="mt-1.5">
+        {SKILL_EXAMPLE_PROMPTS.map((p) => (
+          <li key={p.prompt} className="border-t border-line py-2 first:border-t-0">
+            <span className="block break-all font-mono text-[12px] text-ink">&ldquo;{p.prompt}&rdquo;</span>
+            <span className="mt-0.5 block text-[12px] leading-relaxed text-ink-faint">{p.note}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const SKILL_RULES = [
   "Scans every new contract, approval, swap and third-party skill.md before acting on it.",
+  "On \"buy\" or \"swap\", scans the token first and never quotes or swaps a DANGER token.",
   "Shows you the SAFE / CAUTION / DANGER verdict and its findings in plain English.",
   "Reports whether other .ai agents already recorded a verdict for the same target on-chain.",
   "Halts on DANGER and never builds the transaction.",
@@ -57,7 +86,11 @@ export function SkillInstallModal({ open, onClose }: { open: boolean; onClose: (
 
       <div className="px-6 sm:px-8">
         <section className="border-b border-line py-5">
-          <h3 className="readout-label">Paste this into your agent</h3>
+          <SkillInstallCommand />
+        </section>
+
+        <section className="border-b border-line py-5">
+          <h3 className="readout-label">No install? Paste this into your agent</h3>
           <CopyField value={prompt} label="Copy setup prompt" multiline />
         </section>
 
