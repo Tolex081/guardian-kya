@@ -87,6 +87,11 @@ Guardian KYA lets any AI agent check a contract, a third-party skill.md, or call
 
 Optional variant: record the DANGER verdict instead of the SAFE one (+20 and "threats blocked: 1"). The record button is only enabled for signed verdicts from an Agent ID wallet.
 
+**The submitted video (made 3–4 Dec 2026) follows a shorter cut of this script.** Disclose with it:
+- The narration is a synthetic AI voice cloned from the builder's own voice notes, with the builder's consent. It was generated locally with Resemble AI's open-source Chatterbox-Turbo model (MIT licence). No line was recorded live.
+- The footage is the live mainnet app in Demo Mode, recorded 3 Dec 2026. The trap-file "rendered vs raw" view is a labelled illustration. The transaction receipt is drawn from BSC mainnet RPC data for tx `0xd0b0…a189`.
+- The music comes from the HeyGen catalog via a HyperFrames sign-in. The click sound is from Pixabay (Pixabay Content License).
+
 ---
 
 ## 3. Launch posts (X and Binance Square)
