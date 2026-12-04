@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, BadgeCheck, ChevronDown, Loader2, LogOut, Wallet } from "lucide-react";
 import { motion } from "motion/react";
-import { useConnect, useConnection, useConnectors, useDisconnect, useSwitchChain } from "wagmi";
+import { useConnection, useDisconnect, useSwitchChain } from "wagmi";
+import { ConnectWalletModal } from "./ConnectWalletModal";
 import { GuardianLogo } from "./GuardianLogo";
 import { SkillBanner, SkillInstallModal } from "./SkillInstallModal";
 import { SweepButton, SweepLink } from "./Sweep";
@@ -181,124 +182,75 @@ function DemoSwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   );
 }
 
-/** Phone users have no extensions; wallet apps' built-in browsers inject a provider instead (no QR or pairing). */
-const MOBILE_WALLET_HINT =
-  "On your phone? Open this page in the Binance App's built-in browser (Wallet, then the DApp browser) and connect from there. Your .ai Agent ID wallet lives in that app.";
-
 function ConnectButton() {
-  const { address, isConnected, connector } = useConnection();
-  const connectors = useConnectors();
-  const { mutate: connect, isPending, error, reset } = useConnect();
+  const { address, isConnected, connector, isConnecting, isReconnecting } = useConnection();
   const { mutate: disconnect } = useDisconnect();
-  const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!menuOpen) return;
     const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target as Node)) setMenuOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [menuOpen]);
 
-  // EIP-6963 announced extensions first; the generic injected connector is the fallback.
-  const discovered = connectors.filter((c) => c.id !== "injected");
-  const options = discovered.length > 0 ? discovered : connectors;
-
-  if (isConnected && address) {
-    return (
-      <div className="relative" ref={ref}>
+  const busy = isConnecting || isReconnecting;
+  // The modal stays mounted after a connect so its onSuccess (the switch to BNB Smart Chain) still runs.
+  return (
+    <>
+      {isConnected && address ? (
+        <div className="relative" ref={ref}>
+          <SweepButton
+            variant="secondary"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className="!px-3 !py-1.5 font-mono !text-[12px] !normal-case !tracking-normal"
+          >
+            <Wallet className="h-3.5 w-3.5 text-accent" aria-hidden />
+            {shortHex(address)}
+            <ChevronDown className="h-3.5 w-3.5 text-ink-dim" aria-hidden />
+          </SweepButton>
+          {menuOpen && (
+            <div role="menu" className="absolute right-0 mt-2 w-64 border border-line-strong bg-ground py-2 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)]">
+              <p className="px-3 pb-1 text-[12px] text-ink-faint">Connected with {connector?.name ?? "browser wallet"}</p>
+              <p className="break-all px-3 pb-2 font-mono text-[11px] text-ink-dim">{address}</p>
+              <div className="border-t border-line pt-1">
+                <SweepButton
+                  variant="row"
+                  role="menuitem"
+                  onClick={() => {
+                    disconnect();
+                    setMenuOpen(false);
+                  }}
+                >
+                  <LogOut className="h-3.5 w-3.5 text-ink-dim" aria-hidden /> Disconnect
+                </SweepButton>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
         <SweepButton
           variant="secondary"
-          onClick={() => setOpen((o) => !o)}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          className="!px-3 !py-1.5 font-mono !text-[12px] !normal-case !tracking-normal"
+          onClick={() => setModalOpen(true)}
+          aria-haspopup="dialog"
+          className="!px-4 !py-2 !text-[14px]"
         >
-          <Wallet className="h-3.5 w-3.5 text-accent" aria-hidden />
-          {shortHex(address)}
-          <ChevronDown className="h-3.5 w-3.5 text-ink-dim" aria-hidden />
+          {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
+          {busy ? "Connecting…" : "Connect Wallet"}
         </SweepButton>
-        {open && (
-          <div role="menu" className="absolute right-0 mt-2 w-64 border border-line-strong bg-ground py-2 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)]">
-            <p className="px-3 pb-1 text-[12px] text-ink-faint">Connected with {connector?.name ?? "browser wallet"}</p>
-            <p className="break-all px-3 pb-2 font-mono text-[11px] text-ink-dim">{address}</p>
-            <div className="border-t border-line pt-1">
-              <SweepButton
-                variant="row"
-                role="menuitem"
-                onClick={() => {
-                  disconnect();
-                  setOpen(false);
-                }}
-              >
-                <LogOut className="h-3.5 w-3.5 text-ink-dim" aria-hidden /> Disconnect
-              </SweepButton>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative" ref={ref}>
-      <SweepButton
-        variant="secondary"
-        onClick={() => {
-          reset();
-          setOpen((o) => !o);
-        }}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className="!px-4 !py-2 !text-[14px]"
-      >
-        {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
-        {isPending ? "Check your wallet…" : "Connect Wallet"}
-      </SweepButton>
-      {open && (
-        <div role="menu" className="absolute right-0 mt-2 w-76 border border-line-strong bg-ground py-2 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)]">
-          <p className="px-3 pb-2 text-[12px] leading-relaxed text-ink-faint">
-            Browser wallets only: an extension, or a wallet app&apos;s built-in browser. Guardian never shows QR codes, never asks for pairing codes, seed phrases or private keys.
-          </p>
-          <div className="border-y border-line py-1">
-            {options.map((c) => (
-              <SweepButton
-                key={c.uid}
-                variant="row"
-                role="menuitem"
-                onClick={() => {
-                  connect({ connector: c });
-                  setOpen(false);
-                }}
-              >
-                {c.icon ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- wallet-provided data: URI icon
-                  <img src={c.icon} alt="" className="h-5 w-5" />
-                ) : (
-                  <Wallet className="h-4 w-4 text-accent" aria-hidden />
-                )}
-                {c.id === "injected" ? "Browser Wallet" : c.name}
-              </SweepButton>
-            ))}
-          </div>
-          <p className="px-3 pt-2 text-[12px] text-ink-faint">Works with Binance Wallet extension, MetaMask, Rabby and Trust Wallet.</p>
-          <p className="px-3 pt-2 text-[12px] leading-relaxed text-ink-dim">{MOBILE_WALLET_HINT}</p>
-        </div>
       )}
-      {error && !open && (
-        <p role="alert" className="absolute right-0 mt-2 w-72 border border-danger bg-ground p-3 text-[12px] leading-relaxed text-danger">
-          {/ProviderNotFound|Provider not found/i.test(error.message)
-            ? `No browser wallet found. Install the Binance Wallet, MetaMask, Rabby or Trust Wallet extension, or use Demo Mode. ${MOBILE_WALLET_HINT}`
-            : describeTxError(error)}
-        </p>
-      )}
-    </div>
+      <ConnectWalletModal open={modalOpen} onClose={() => setModalOpen(false)} />
+    </>
   );
 }

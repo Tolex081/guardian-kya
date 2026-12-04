@@ -2,7 +2,7 @@
 
 > **Guardian KYA ("Know Your Agent")**: an on-chain pre-flight risk auditor and soulbound KYA reputation protocol on BNB Smart Chain (chainId 56).
 > Hackathon: Binance Wallet & BNB Chain Agent ID Hackathon. **Submission deadline 2026-12-09 08:00 UTC.**
-> Last updated: 2026-11-27 (Phase 5: testnet deploy, Vercel production deployment, pre-AI guardrails, README + SECURITY.md).
+> Last updated: 2026-12-04 (Connect Wallet modal with an explicit Binance Wallet extension connector; skill v1.3.0 with the full `baw` CLI recording procedure). See "Wallet connect modal & skill v1.3.0".
 
 > ## ✅ STATUS: READY FOR MAINNET DEPLOYMENT & SUBMISSION
 > All code for the submission is built and checked: contract, API, dApp, agent `skill.md` + `GET /api/skill`, README with permission disclosure, and `SUBMISSION_PACK.md`. `npm run build` is clean and `/skill.md` is served statically.
@@ -404,7 +404,7 @@ A single-page dark console at `/`. The stack is wagmi **3.7** (already installed
 | File | Role |
 |---|---|
 | `Web3Provider.tsx` | `WagmiProvider` + `QueryClientProvider` + `GuardianSession` context (`demoMode`). Wraps the app in `layout.tsx` |
-| `AppHeader.tsx` | Sticky header with the logo and the "Pre-Flight AI Security for Agentic Wallets" badge. It also holds the network indicator (wrong chain gives a 1-click "Switch to BNB Smart Chain"), the Agent ID pill (green "Verified .ai Agent ID Holder" or amber "No Agent ID Detected") and the connect menu (EIP-6963 extensions plus generic injected, with no QR/pairing). The amber bar under it carries the Binance App claim instructions and the **Preview Demo Mode** switch |
+| `AppHeader.tsx` | Sticky header with the logo and the "Pre-Flight AI Security for Agentic Wallets" badge. It also holds the network indicator (wrong chain gives a 1-click "Switch to BNB Smart Chain"), the Agent ID pill (green "Verified .ai Agent ID Holder" or amber "No Agent ID Detected") and the Connect Wallet button, which opens `ConnectWalletModal.tsx` (since 2026-12-04; see "Wallet connect modal & skill v1.3.0"). Once connected, the button becomes the address menu with Disconnect. The amber bar under it carries the Binance App claim instructions and the **Preview Demo Mode** switch |
 | `GuardianLogo.tsx` | Custom SVG shield mark |
 | `GuardianConsole.tsx` | Page body: scanner (left), single-address lookup and passport (right), history (full width). Profiles are shown only for the connected wallet or one typed `0x` address (no directory) |
 | `AuditScanner.tsx` | Three tabs (Smart Contract / `skill.md` / Raw Calldata) with quick-test presets, plus client-side validation (format, 100 KB, secret detection). It calls `POST /api/audit`, shows a 3-step progress readout, then the verdict card: badge, 0–100 gauge, summary, findings sorted by severity, recommendation, hashes, and "Save report JSON" (compact JSON whose sha256 equals `summaryHash`) |
@@ -548,7 +548,7 @@ The prompt for this phase called the client address `NEXT_PUBLIC_GUARDIAN_CONTRA
 3. ~~Run `npm run test:api` once with a real `LLM_API_KEY`.~~ Done locally against Gemini (78/78).
 4. ~~Finish the Vercel production env.~~ Done 2026-11-27 on testnet (see "Vercel deployment"). Still worth doing: record one attestation from a real wallet through the live UI.
 5. ~~Deploy to mainnet, verify on BscScan, switch Vercel to chain 56.~~ Done 2026-11-29 (see "Phase 5: BSC mainnet"). Still open: consider a paid LLM key (free Gemini often times out or returns 503 in production), keep `DEMO_RATE_LIMIT_PER_MINUTE` low, consider a WAF.
-6. ~~Agent end-to-end check.~~ Done 2026-12-03 (see below). ~~Attestation step with a real Agent ID.~~ Done 2026-12-03 from a Binance Agentic Wallet (see "First mainnet attestation"). ~~Ready-encoded calldata and a `baw` section in `skill.md`.~~ Done 2026-12-03: `contractCall.data` in `/api/audit`, and skill v1.2.0 adds "Recording with a Binance Agentic Wallet" (preview, show it, explicit yes, then execute; the skill never sets up the pairing). The skill avoids the phrase "Developer Mode" because Guardian's own scanner flags it as a role-hijack pattern.
+6. ~~Agent end-to-end check.~~ Done 2026-12-03 (see below). ~~Attestation step with a real Agent ID.~~ Done 2026-12-03 from a Binance Agentic Wallet (see "First mainnet attestation"). ~~Ready-encoded calldata and a `baw` section in `skill.md`.~~ Done 2026-12-03: `contractCall.data` in `/api/audit`, and skill v1.2.0 adds "Recording with a Binance Agentic Wallet" (preview, show it, explicit yes, then execute; the skill never sets up the pairing). The skill avoids the phrase "Developer Mode" because Guardian's own scanner flags it as a role-hijack pattern. Skill v1.3.0 (2026-12-04) spells out the full `baw` procedure (see "Wallet connect modal & skill v1.3.0").
 7. Enable GitHub private vulnerability reporting (repo Settings → Security), which `SECURITY.md` links to.
 8. Record the video from `SUBMISSION_PACK.md`, replace its two `<VIDEO_URL>` placeholders (all other links are filled in), submit on DoraHacks, then publish the three posts.
 
@@ -580,3 +580,52 @@ Before that, the same steps were run by hand against the live API and every resp
 - Not yet tested: the Step 4 recording flow (needs a real Agent ID), OpenClaw and wallet CLIs.
 
 Stay compliant: no QR or pairing login, no custody, no requests for seed phrases or keys, no holder directory, and the skill must never bypass user confirmation.
+
+## Wallet connect modal & skill v1.3.0 (2026-12-04)
+**`GuardianKYA.sol` unchanged, no redeploy.** Frontend and skill only.
+
+### Wallet connectors (`src/lib/wagmi.ts`)
+Connectors, in order:
+1. **Explicit Binance Wallet connector.** `injected({ target: { id: "binanceWallet", name: "Binance Wallet (Extension)", provider: findBinanceWalletProvider } })`. The provider is `window.binancew3w.ethereum`, or `window.ethereum` only when it sets `isBinance`; otherwise it is `undefined`. `findBinanceWalletProvider` takes `unknown` because wagmi passes its own `Window` type, which is unrelated to the DOM one.
+2. **Generic `injected()`** as the last fallback.
+3. **EIP-6963 extensions**, with `multiInjectedProviderDiscovery: true`, as before.
+
+Exports used by the UI: `BINANCE_WALLET_CONNECTOR_ID`, `BINANCE_WALLET_LABEL`, `BINANCE_WALLET_INSTALL_URL` (Chrome Web Store `cadiboklkpojfamcoggejbbdjcoiljjk`) and `isBinanceAnnouncedConnector`.
+
+### `ConnectWalletModal.tsx`
+A native `<dialog>`, styled like `SkillInstallModal`. It replaces the old connect dropdown in `AppHeader`. The "Detected in this browser" list:
+- **Binance Wallet (Extension) comes first**, with an accent rule and a "Recommended" tag. It uses the explicit connector when `binancew3w` is present, otherwise the EIP-6963 Binance announcement. An announcement whose name or rdns contains "binance" is folded into that one row, so the wallet is never listed twice. The icon comes from the wallet's own EIP-6963 announcement; we ship no Binance artwork.
+- Then the other EIP-6963 wallets.
+- Then "Browser Wallet" (generic), only when nothing is announced and a non-Binance `window.ethereum` exists.
+- With nothing detected, the list says so: it gives an install-and-reload hint on desktop and the Binance App DApp-browser hint on phones.
+- On desktop, when no Binance Wallet is detected, a row links to the Chrome Web Store listing.
+
+The bottom section, "Or run Guardian KYA from your AI agent", has the `<origin>/skill.md` copy field (`https://guardian-kya.vercel.app/skill.md` in production) and opens the Agent Skill modal. No QR, no pairing code, and nothing is stored server-side.
+
+**Network switch:** a successful connect on another chain calls `switchChain({ chainId: GUARDIAN_CHAIN_ID })` once. If the user declines, they stay connected and the header keeps its 1-click switch. This is deliberately not `connect({ chainId })`, because in wagmi that makes a declined switch fail the whole connect. The modal stays mounted after connecting (`AppHeader` renders it in both states), because TanStack drops per-`mutate` `onSuccess` callbacks when the observer unmounts.
+
+### Skill v1.3.0 (`src/lib/skillMarkdown.ts` → `public/skill.md`, `/api/skill`)
+- Step 4 asks: "record this 0 BNB (gas only) security attestation… mints your soulbound Guardian KYA Passport, or upgrades it…". It proceeds only on an explicit "yes" or "confirm"; anything else means no.
+- It says recording a DANGER verdict is allowed, because the call goes to GuardianKYA and never to the target.
+- New check: on chain 56, `contractCall.address` must equal `GUARDIAN_MAINNET_CONTRACT` (`0x8501…2b9E`, also in the frontmatter as `guardian-contract`).
+- The "Recording with a Binance Agentic Wallet" section is now one ordered procedure:
+  1. Audit.
+  2. Show the verdict. DANGER stops the risky action.
+  3. Ask.
+  4. Read-only wallet checks:
+     - `baw wallet status --json` reports `CONNECTED`;
+     - the BSC address from `baw wallet address --json` equals `agentAddress`;
+     - `baw wallet settings --json` has `devMode.enabled: true`. If not, only the user can allow custom contract calls in the Binance App; the agent stops.
+  5. Preview with `baw contract-call preview --binanceChainId 56 … --value 0 --inputData <contractCall.data> --json`. The calldata is passed as returned, never re-encoded.
+  6. Show the preview: `parsedTx`, `simulationResult`, `risks`, empty allowance and authority changes.
+  7. A second explicit yes.
+  8. `baw contract-call execute --requestId <id> --json`.
+- The `devMode` field name was confirmed in the installed `@binance/agentic-wallet` 1.12.1 (`dist/index.js`, `wallet settings` JSON output). The text still avoids the phrase "Developer Mode".
+
+### Verification (2026-12-04)
+- `npx tsc --noEmit`, `npm run lint`, `npm run build` and `npm run check:skill` are clean. The skill self-scan shows only INFO findings: the secret-warning mention and 2 addresses.
+- Browser pane, production build on :3002:
+  - **No wallet:** the modal shows "No browser wallet detected", the Chrome Web Store install row and the agent-skill section.
+  - **Mock wallets:** a mock `window.binancew3w.ethereum` on chain 1, plus EIP-6963 announcements for "Binance Wallet" (`com.binance.wallet`) and a second wallet. The modal lists Binance Wallet (Extension) first and once, then the other wallet, and the install row is gone.
+  - **Connect:** clicking it ran `eth_requestAccounts`, then `wallet_switchEthereumChain 0x38` automatically. The dialog closed, and the header shows BNB Smart Chain and "Verified .ai Agent ID Holder" (a live read for `0x6C78…3075`). No console errors.
+- **Not verified:** the real Binance Wallet Chrome extension (none installed in the pane; its actual EIP-6963 rdns and whether it sets `binancew3w` on desktop are assumptions covered by both code paths), and the v1.3.0 `baw` flow run end to end by an agent.

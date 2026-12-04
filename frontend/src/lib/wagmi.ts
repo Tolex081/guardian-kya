@@ -1,13 +1,15 @@
 /**
- * wagmi config for the dApp (client side). Injected EIP-1193 wallets only: the generic
- * `injected()` connector plus EIP-6963 discovery of installed browser extensions (Binance
- * Wallet, MetaMask, Rabby, Trust Wallet...). No WalletConnect, QR or pairing-code connectors,
- * per Guardian KYA compliance rules.
+ * wagmi config for the dApp (client side). Injected EIP-1193 wallets only:
+ * - an explicit Binance Wallet connector (`window.binancew3w.ethereum`, the provider the Binance
+ *   Wallet Chrome extension and the Binance App's DApp browser inject),
+ * - EIP-6963 discovery of every other installed extension (MetaMask, Rabby, Trust Wallet...),
+ * - the generic `injected()` connector as the last fallback.
+ * No WalletConnect, QR or pairing-code connectors, per Guardian KYA compliance rules.
  */
 import { createConfig, fallback, http } from "wagmi";
 import { bsc, bscTestnet, hardhat } from "wagmi/chains";
 import { injected } from "wagmi/connectors";
-import { getAddress, isAddress, type Address } from "viem";
+import { getAddress, isAddress, type Address, type EIP1193Provider } from "viem";
 
 /** Chain GuardianKYA is deployed on: 56 mainnet (default), 97 testnet, 31337 local Hardhat. */
 export const GUARDIAN_CHAIN_ID = Number(process.env.NEXT_PUBLIC_GUARDIAN_CHAIN_ID ?? "56") as 56 | 97 | 31337;
@@ -45,9 +47,45 @@ function rpcList(preferred: string | undefined, defaults: string[]) {
   return fallback(urls.map((url) => http(url, { timeout: 6_000, retryCount: 1 })));
 }
 
+/** Connector id of the explicit Binance Wallet connector (the UI lists it first). */
+export const BINANCE_WALLET_CONNECTOR_ID = "binanceWallet";
+export const BINANCE_WALLET_LABEL = "Binance Wallet (Extension)";
+/** Official Chrome Web Store listing, offered on desktop when no Binance Wallet is detected. */
+export const BINANCE_WALLET_INSTALL_URL =
+  "https://chromewebstore.google.com/detail/binance-wallet/cadiboklkpojfamcoggejbbdjcoiljjk";
+
+type BinanceWindow = {
+  binancew3w?: { ethereum?: EIP1193Provider };
+  ethereum?: EIP1193Provider & { isBinance?: boolean };
+};
+
+/**
+ * The Binance Wallet provider, or undefined when it is not installed. Prefers the dedicated
+ * `binancew3w` namespace; falls back to `window.ethereum` only when it flags itself `isBinance`.
+ * `w` is typed loosely because wagmi passes its own `Window` type, unrelated to the DOM one.
+ */
+export function findBinanceWalletProvider(w?: unknown): EIP1193Provider | undefined {
+  if (!w) return undefined;
+  const bw = w as BinanceWindow;
+  return bw.binancew3w?.ethereum ?? (bw.ethereum?.isBinance ? bw.ethereum : undefined);
+}
+
+/** True for an EIP-6963 connector that is the Binance Wallet itself (the UI folds it into one row). */
+export function isBinanceAnnouncedConnector(c: { id: string; name: string }): boolean {
+  if (c.id === BINANCE_WALLET_CONNECTOR_ID || c.id === "injected") return false;
+  return /binance/i.test(c.name) || /binance/i.test(c.id);
+}
+
 export const wagmiConfig = createConfig({
   chains,
-  connectors: [injected({ shimDisconnect: true })],
+  connectors: [
+    injected({
+      shimDisconnect: true,
+      target: { id: BINANCE_WALLET_CONNECTOR_ID, name: BINANCE_WALLET_LABEL, provider: findBinanceWalletProvider },
+    }),
+    injected({ shimDisconnect: true }),
+  ],
+  // EIP-6963: each installed extension announces itself and becomes its own connector.
   multiInjectedProviderDiscovery: true,
   transports: {
     [bsc.id]: rpcList(process.env.NEXT_PUBLIC_BSC_RPC_URL, BSC_RPCS),
