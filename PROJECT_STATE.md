@@ -2,7 +2,7 @@
 
 > **Guardian KYA ("Know Your Agent")**: an on-chain pre-flight risk auditor and soulbound KYA reputation protocol on BNB Smart Chain (chainId 56).
 > Hackathon: Binance Wallet & BNB Chain Agent ID Hackathon. **Submission deadline 2026-12-09 08:00 UTC.**
-> Last updated: 2026-12-04 (Connect Wallet modal with an explicit Binance Wallet extension connector; skill v1.3.0 with the full `baw` CLI recording procedure). See "Wallet connect modal & skill v1.3.0".
+> Last updated: 2026-12-04 (Agentic Wallet guide in the Connect Wallet modal and Read-Only Watch Mode by 0x address; before that, the Binance Wallet extension connector and skill v1.3.0). See "Agentic Wallet guide & Read-Only Watch Mode".
 
 > ## ✅ STATUS: READY FOR MAINNET DEPLOYMENT & SUBMISSION
 > All code for the submission is built and checked: contract, API, dApp, agent `skill.md` + `GET /api/skill`, README with permission disclosure, and `SUBMISSION_PACK.md`. `npm run build` is clean and `/skill.md` is served statically.
@@ -406,7 +406,7 @@ A single-page dark console at `/`. The stack is wagmi **3.7** (already installed
 | `Web3Provider.tsx` | `WagmiProvider` + `QueryClientProvider` + `GuardianSession` context (`demoMode`). Wraps the app in `layout.tsx` |
 | `AppHeader.tsx` | Sticky header with the logo and the "Pre-Flight AI Security for Agentic Wallets" badge. It also holds the network indicator (wrong chain gives a 1-click "Switch to BNB Smart Chain"), the Agent ID pill (green "Verified .ai Agent ID Holder" or amber "No Agent ID Detected") and the Connect Wallet button, which opens `ConnectWalletModal.tsx` (since 2026-12-04; see "Wallet connect modal & skill v1.3.0"). Once connected, the button becomes the address menu with Disconnect. The amber bar under it carries the Binance App claim instructions and the **Preview Demo Mode** switch |
 | `GuardianLogo.tsx` | Custom SVG shield mark |
-| `GuardianConsole.tsx` | Page body: scanner (left), single-address lookup and passport (right), history (full width). Profiles are shown only for the connected wallet or one typed `0x` address (no directory) |
+| `GuardianConsole.tsx` | Page body: scanner (left), the "Inspect Agentic Wallet Address" input and passport (right), history (full width). Profiles are shown only for the connected wallet or one typed `0x` address (no directory). Since 2026-12-04 a typed address opens Read-Only Watch Mode, read through `/api/agent` (see "Agentic Wallet guide & Read-Only Watch Mode") |
 | `AuditScanner.tsx` | Three tabs (Smart Contract / `skill.md` / Raw Calldata) with quick-test presets, plus client-side validation (format, 100 KB, secret detection). It calls `POST /api/audit`, shows a 3-step progress readout, then the verdict card: badge, 0–100 gauge, summary, findings sorted by severity, recommendation, hashes, and "Save report JSON" (compact JSON whose sha256 equals `summaryHash`) |
 | `RecordAttestation.tsx` | "Before you sign" explainer (0 BNB, gas only, score bonus, which contract and function the wallet should show) and a 15-minute validity countdown. It runs `simulateContract` first, so GuardianKYA custom errors are decoded before the wallet opens, then `writeContract`, waits for the receipt, parses `AuditAttested.newTrustScore`, links to BscScan and invalidates all queries so the passport and history refresh. It blocks with a reason on: demo or unsigned report, chain or contract mismatch with the API, a wallet different from the signed `agent`, an expired deadline, or the wrong network (shows a switch button) |
 | `RiskBadge.tsx` | `RiskBadge` (sm/lg) and the semicircle `RiskGauge` (30/70 thresholds) |
@@ -600,7 +600,7 @@ A native `<dialog>`, styled like `SkillInstallModal`. It replaces the old connec
 - With nothing detected, the list says so: it gives an install-and-reload hint on desktop and the Binance App DApp-browser hint on phones.
 - On desktop, when no Binance Wallet is detected, a row links to the Chrome Web Store listing.
 
-The bottom section, "Or run Guardian KYA from your AI agent", has the `<origin>/skill.md` copy field (`https://guardian-kya.vercel.app/skill.md` in production) and opens the Agent Skill modal. No QR, no pairing code, and nothing is stored server-side.
+The bottom section was "Or run Guardian KYA from your AI agent" (a `<origin>/skill.md` copy field). Since the next change it is the two-tab "Using Binance Agentic Wallet (.ai)?" guide (see "Agentic Wallet guide & Read-Only Watch Mode"). No QR, no pairing code, and nothing is stored server-side.
 
 **Network switch:** a successful connect on another chain calls `switchChain({ chainId: GUARDIAN_CHAIN_ID })` once. If the user declines, they stay connected and the header keeps its 1-click switch. This is deliberately not `connect({ chainId })`, because in wagmi that makes a declined switch fail the whole connect. The modal stays mounted after connecting (`AppHeader` renders it in both states), because TanStack drops per-`mutate` `onSuccess` callbacks when the observer unmounts.
 
@@ -629,3 +629,50 @@ The bottom section, "Or run Guardian KYA from your AI agent", has the `<origin>/
   - **Mock wallets:** a mock `window.binancew3w.ethereum` on chain 1, plus EIP-6963 announcements for "Binance Wallet" (`com.binance.wallet`) and a second wallet. The modal lists Binance Wallet (Extension) first and once, then the other wallet, and the install row is gone.
   - **Connect:** clicking it ran `eth_requestAccounts`, then `wallet_switchEthereumChain 0x38` automatically. The dialog closed, and the header shows BNB Smart Chain and "Verified .ai Agent ID Holder" (a live read for `0x6C78…3075`). No console errors.
 - **Not verified:** the real Binance Wallet Chrome extension (none installed in the pane; its actual EIP-6963 rdns and whether it sets `binancew3w` on desktop are assumptions covered by both code paths), and the v1.3.0 `baw` flow run end to end by an agent.
+
+## Agentic Wallet guide & Read-Only Watch Mode (2026-12-04)
+**`GuardianKYA.sol` unchanged, no redeploy, no new API route, no QR or pairing server.** Frontend only.
+
+Why: on PC, the Binance Wallet Chrome extension connects the user's standard MPC Keyless Wallet, **not** their isolated Binance Agentic Wallet sub-account, which holds the non-transferable `.ai` Agent ID. Agentic Wallet keys cannot be exported into Chrome. Users therefore connected the extension, saw "No Agent ID Detected", and had no next step.
+
+### Connect Wallet modal: "Using Binance Agentic Wallet (.ai)?"
+The EIP-6963 connector list is unchanged (Binance Wallet Extension first, then MetaMask, Rabby, Trust Wallet and others) for Agent ID holders with an injected wallet and for off-chain scans. The intro now points to the guide. The guide replaces the old "Or run Guardian KYA from your AI agent" section (modal width 520 → 560 px). It is an accessible tablist: `role="tab"`, `aria-selected`, Arrow/Home/End keys. Phones open on tab 2; desktop opens on tab 1.
+- **Tab 1, "Connect via AI Agent" (PC · Recommended):**
+  - Says the Agentic Wallet is isolated from the extension and connects through the desktop AI agent (Claude, OpenClaw, Cursor) via Binance's official `baw` skill.
+  - Copy box with `Load <origin>/skill.md and run a pre-flight safety check on my wallet`. That is `https://guardian-kya.vercel.app/...` in production; `skillSetupPrompt` is now exported from `SkillInstallModal.tsx`.
+  - Caution-ruled note: turn on **Developer Mode** in the Binance App (Agentic Wallet > Settings) so the agent can record 0 BNB attestations, and the agent still waits for the user's yes.
+  - Link to the Agent Skill modal.
+  - The phrase "Developer Mode" appears only in the UI. `skill.md` still avoids it (scanner role-hijack rule).
+- **Tab 2, "Mobile App / Lookup on PC":**
+  - Says to open the site in the Binance Mobile App Wallet browser with the Agentic Wallet active, or paste the Agentic Wallet `0x…` address to inspect its live passport on PC.
+  - Site-URL copy box.
+  - The `AgenticLookupForm`. Submitting closes the dialog and scrolls to the passport panel.
+
+### Read-Only Watch Mode (`components/WatchMode.tsx`, `lib/agentLookup.ts`)
+- **State:** `watchAddress` lives in the `GuardianSession` context (`Web3Provider.tsx`), so the modal, header and console share it. `useWatchedAddress()` returns null when the typed address equals the connected wallet (that wallet can sign, so the normal view applies).
+- **Data:** `useAgentLookup(address)` (TanStack Query, key `["agent-lookup", address]`) calls `GET /api/agent/[address]?offset=0&limit=10`. When `audits.total > 10` it calls again with `offset = total - 10`, then reverses to newest first. It maps:
+  - `hasActiveAgentID` to the Agent ID badge;
+  - `profile` to the Trust Score card;
+  - `passport.metadata.image` (data: SVG only) to the passport image;
+  - `audits.items` to the history rows.
+  Errors map to plain text: `INVALID_ADDRESS`, `CONTRACT_NOT_CONFIGURED`, `RPC_UNAVAILABLE`, network. 4xx is not retried. `PassportView` and `AuditRow` moved to `lib/agentLookup.ts`; `KyaPassportCard` re-exports `PassportView`.
+- **Passport panel (`GuardianConsole.tsx`):** the old "Look up a KYA profile" form is now **"Inspect Agentic Wallet Address (0x…)"** (`AgenticLookupForm primary`, input id `agentic-lookup-input`, panel id `passport-panel`).
+  - With no wallet, or with a wallet that has no Agent ID, a hint explains that Agentic Wallets can't connect to an extension.
+  - While watching, `WatchModeBanner` shows (caution rule): **"Read-Only Watch Mode"**, "(Sign attestations via AI Agent CLI or Mobile Wallet Browser)", the full address, the Agent ID badge from the API ("Verified .ai Agent ID Holder" / "No Agent ID on this address"), and Exit / Back to my wallet.
+- **`KyaPassportCard` / `AuditHistory`:** both take an optional `source` prop (pre-fetched data). Watch Mode passes the API data, so the on-chain wagmi reads are skipped.
+  - The passport shows a "Read-only" tag. PNG download works. Share on X stays disabled, because it is not the user's own wallet.
+  - The history header reads "Read-only · Latest N of M on-chain".
+- **Header (`AppHeader.tsx`):**
+  - The Agent ID pill is now the shared `AgentIdBadge` from `WatchMode.tsx`.
+  - While watching, `WatchPill` shows "Watching 0x6C…3075" (icon only between `sm` and `lg`). Clicking it jumps to the passport; its X exits Watch Mode.
+  - The notice strip has an **Inspect Agentic Wallet** action that scrolls to the input and focuses it. Its copy now tells "No Agent ID Detected" users that an Agentic Wallet's Agent ID can't come through the extension.
+- **Compliance:** this is still lookup by one typed address. There is no directory and no enumeration (rule 5), no QR or pairing (rule 4), and nothing to sign in Watch Mode.
+
+### Verification (2026-12-04)
+- `npx tsc --noEmit`, `npm run lint` and `npm run build` are clean. `public/skill.md` was regenerated identically (line endings only) and restored.
+- Browser pane, production build on :3002 (its API reads mainnet `0x8501…2b9E`):
+  - **No wallet:** the modal shows the guide. Tab 1 has the prompt copy box and the Developer Mode note. Tab 2 has the site URL and the inspector. `0x123` gives "Enter one full 0x address". Inspecting `0x6C78…3075` closed the dialog, scrolled to the panel and set the header pill. The banner reads "Verified .ai Agent ID Holder". The passport shows GKYA #1, the on-chain SVG, Trust Score 130 (INITIATE) and 2 audits. The history shows 2 SAFE contract attestations, newest first, "Read-only · Latest 2 of 2 on-chain".
+  - The notice strip's **Inspect Agentic Wallet** focuses `agentic-lookup-input`.
+  - **Mock EIP-6963 "Keyless" wallet** (`0x57D1…1961`, no mainnet Agent ID): the header shows "No Agent ID Detected", the notice shows the Agentic Wallet copy and the panel shows the hint. Watching `0x6C78…3075` shows the banner with "Back to my wallet", which returns to the connected view.
+  - Header at 1280 px: one row. At 900 px with a wallet connected, the header wraps to two rows with or without the pill (pre-existing). No console errors.
+- **Not verified:** the real Binance Wallet extension and the Binance App's mobile DApp browser with an Agentic Wallet active (none available in the pane).

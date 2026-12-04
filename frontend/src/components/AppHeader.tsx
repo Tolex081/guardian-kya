@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, BadgeCheck, ChevronDown, Loader2, LogOut, Wallet } from "lucide-react";
+import { AlertTriangle, ChevronDown, Eye, Loader2, LogOut, Wallet } from "lucide-react";
 import { motion } from "motion/react";
 import { useConnection, useDisconnect, useSwitchChain } from "wagmi";
 import { ConnectWalletModal } from "./ConnectWalletModal";
@@ -9,6 +9,7 @@ import { GuardianLogo } from "./GuardianLogo";
 import { SkillBanner, SkillInstallModal } from "./SkillInstallModal";
 import { SweepButton, SweepLink } from "./Sweep";
 import { useGuardianSession } from "./Web3Provider";
+import { AgentIdBadge, WatchPill, revealPassportPanel, useWatchedAddress } from "./WatchMode";
 import { useAgentIdStatus } from "@/lib/hooks";
 import { GUARDIAN_CHAIN_ID, GUARDIAN_CHAIN_LABEL } from "@/lib/wagmi";
 import { describeTxError, shortHex } from "@/lib/auditClient";
@@ -39,7 +40,8 @@ export function AppHeader() {
               Agent Skill
             </SweepButton>
             <NetworkIndicator isConnected={isConnected} walletChainId={walletChainId} />
-            {isConnected && <AgentIdStatus status={status} />}
+            {isConnected && <AgentIdBadge status={status} />}
+            <WatchPill />
           </div>
 
           <div className="order-2 ml-auto sm:order-3 sm:ml-0">
@@ -86,45 +88,18 @@ function NetworkIndicator({ isConnected, walletChainId }: { isConnected: boolean
   );
 }
 
-function AgentIdStatus({ status }: { status: ReturnType<typeof useAgentIdStatus>["status"] }) {
-  if (status === "holder") {
-    return (
-      <span className="flex items-center gap-1.5 text-[13px] text-safe">
-        <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
-        Verified .ai Agent ID Holder
-      </span>
-    );
-  }
-  if (status === "none") {
-    return (
-      <span className="flex items-center gap-1.5 text-[13px] text-caution">
-        <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
-        No Agent ID Detected
-      </span>
-    );
-  }
-  if (status === "error") {
-    return <span className="text-[13px] text-ink-dim">Agent ID check unavailable</span>;
-  }
-  return (
-    <span className="flex items-center gap-1.5 text-[13px] text-ink-dim">
-      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-      Checking Agent ID
-    </span>
-  );
-}
-
 /** Ruled strip under the header for wallets without an Agent ID (or no wallet), with the Demo Mode switch. */
 function AgentIdNotice({ isConnected, status }: { isConnected: boolean; status: ReturnType<typeof useAgentIdStatus>["status"] }) {
   const { demoMode, setDemoMode } = useGuardianSession();
+  const watched = useWatchedAddress();
   if (isConnected && status !== "none" && !demoMode) return null;
 
   const message =
     isConnected && status === "none"
-      ? "No Agent ID Detected — Claim yours in Binance App (Wallet > Banner > Agent ID)"
+      ? "No Agent ID Detected on this wallet. Claim one in Binance App (Wallet > Banner > Agent ID). If yours lives in a Binance Agentic Wallet, it can't connect through the extension: inspect its 0x address read-only instead."
       : demoMode
         ? "Demo Mode is on: scans are report-only, the passport shows sample data, and nothing is recorded on-chain."
-        : "Connect a browser wallet that holds a .ai Agent ID to record attestations, or explore everything in Demo Mode.";
+        : "Connect a browser wallet that holds a .ai Agent ID, inspect your Agentic Wallet's 0x address read-only, or explore everything in Demo Mode.";
 
   return (
     <div className="border-b border-line bg-ground">
@@ -133,6 +108,17 @@ function AgentIdNotice({ isConnected, status }: { isConnected: boolean; status: 
           <span aria-hidden className={`inline-block h-1.5 w-1.5 shrink-0 ${demoMode ? "bg-accent" : "bg-ink-faint"}`} />
           <span>{message}</span>
         </p>
+        {!watched && (
+          <SweepButton
+            variant="quiet"
+            onClick={() => revealPassportPanel(true)}
+            tone={{ rest: T.accent, hover: T.ink }}
+            className="bezel shrink-0 text-[14px]"
+          >
+            <Eye className="h-3.5 w-3.5" aria-hidden />
+            Inspect Agentic Wallet
+          </SweepButton>
+        )}
         <DemoSwitch on={demoMode} onToggle={() => setDemoMode(!demoMode)} />
       </div>
     </div>

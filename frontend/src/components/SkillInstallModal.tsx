@@ -6,7 +6,7 @@ import { CopyField, useSiteOrigin } from "./CopyField";
 import { SweepButton, SweepLink } from "./Sweep";
 import { T } from "@/lib/theme";
 
-function skillSetupPrompt(origin: string): string {
+export function skillSetupPrompt(origin: string): string {
   return `Load ${origin}/skill.md and run a pre-flight safety check on my wallet`;
 }
 

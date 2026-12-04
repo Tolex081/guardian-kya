@@ -8,24 +8,25 @@
  * Tailwind 4 emits, so no Tailwind colour utilities are used inside `cardRef`.
  */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Download, Loader2, Share2 } from "lucide-react";
+import { Download, Eye, Loader2, Share2 } from "lucide-react";
 import { useReadContract } from "wagmi";
 import type { Address } from "viem";
 import { GUARDIAN_KYA_ABI } from "@/lib/contract";
 import { GUARDIAN_CHAIN_ID, GUARDIAN_CHAIN_LABEL, GUARDIAN_KYA_ADDRESS } from "@/lib/wagmi";
 import { shortHex, trustTier } from "@/lib/auditClient";
+import type { PassportView } from "@/lib/agentLookup";
 import { GuardianLogo } from "./GuardianLogo";
 import { SweepButton } from "./Sweep";
 import { FONT_DISPLAY, FONT_MONO, FONT_TEXT, T } from "@/lib/theme";
 
-export interface PassportView {
-  trustScore: number;
-  totalAudits: number;
-  dangersBlocked: number;
-  passportTokenId: number;
-  lastAuditTimestamp: number;
-  hasActiveAgentID: boolean;
-  image: string | null;
+export type { PassportView };
+
+/** Passport data read elsewhere (Watch Mode reads it through /api/agent) instead of through wagmi. */
+export interface PassportSource {
+  view: PassportView | null;
+  isLoading: boolean;
+  /** Set when the read failed; shown as the empty-state text. */
+  errorText: string | null;
 }
 
 /** Clearly labelled sample data for Demo Mode (never presented as a real on-chain profile). */
@@ -110,12 +111,18 @@ export function KyaPassportCard({
   address,
   isOwn,
   demo,
+  source,
 }: {
   address: Address | undefined;
   isOwn: boolean;
   demo: boolean;
+  /** Read-only Watch Mode: data already fetched from /api/agent, so the wagmi reads are skipped. */
+  source?: PassportSource;
 }) {
-  const { view: live, isLoading, isError } = usePassport(demo ? undefined : address);
+  const onChain = usePassport(demo || source ? undefined : address);
+  const live = source ? source.view : onChain.view;
+  const isLoading = source ? source.isLoading : onChain.isLoading;
+  const isError = source ? Boolean(source.errorText) : onChain.isError;
   const cardRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
@@ -192,18 +199,24 @@ export function KyaPassportCard({
             Demo data
           </span>
         )}
+        {!demo && source && (
+          <span className="flex shrink-0 items-center gap-2 whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.08em] text-caution">
+            <Eye className="h-3.5 w-3.5" aria-hidden />
+            Read-only
+          </span>
+        )}
       </div>
 
       {!demo && !address ? (
-        <EmptyState text="Connect your wallet, or look up a 0x address, to load its soulbound KYA passport." />
-      ) : !demo && !GUARDIAN_KYA_ADDRESS ? (
+        <EmptyState text="Connect your wallet, or inspect an Agentic Wallet 0x address, to load its soulbound KYA passport." />
+      ) : !demo && !source && !GUARDIAN_KYA_ADDRESS ? (
         <EmptyState text="GuardianKYA is not deployed on this environment yet (NEXT_PUBLIC_GUARDIAN_KYA_ADDRESS is empty). Turn on Preview Demo Mode to see the passport card." />
       ) : !demo && isLoading ? (
         <div className="flex h-56 items-center justify-center border-y border-line text-ink-dim">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
         </div>
       ) : !demo && isError ? (
-        <EmptyState text={`Could not read GuardianKYA on ${GUARDIAN_CHAIN_LABEL}. Check your connection and retry.`} />
+        <EmptyState text={source?.errorText ?? `Could not read GuardianKYA on ${GUARDIAN_CHAIN_LABEL}. Check your connection and retry.`} />
       ) : (
         <>
           <div ref={frameRef} style={{ height: exporting || fit.height === 0 ? undefined : fit.height }}>

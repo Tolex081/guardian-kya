@@ -8,7 +8,8 @@ import { useEffect, useState } from "react";
 import { Check, Copy, Loader2 } from "lucide-react";
 import { useReadContract } from "wagmi";
 import type { Address, Hex } from "viem";
-import { GUARDIAN_KYA_ABI, RISK_LEVEL_NAMES, TARGET_TYPE_NAMES, type RiskLevelName, type TargetTypeName } from "@/lib/contract";
+import { GUARDIAN_KYA_ABI, RISK_LEVEL_NAMES, TARGET_TYPE_NAMES, type TargetTypeName } from "@/lib/contract";
+import type { AuditRow } from "@/lib/agentLookup";
 import { GUARDIAN_CHAIN_ID, GUARDIAN_KYA_ADDRESS } from "@/lib/wagmi";
 import { shortHex } from "@/lib/auditClient";
 import { RiskBadge } from "./RiskBadge";
@@ -16,12 +17,14 @@ import { SweepButton } from "./Sweep";
 
 const PAGE = 10n;
 
-interface Row {
-  targetHash: Hex;
-  targetType: TargetTypeName;
-  riskLevel: RiskLevelName;
-  riskScore: number;
-  timestamp: number;
+type Row = AuditRow;
+
+/** History already fetched elsewhere (Watch Mode reads it through /api/agent), newest first. */
+export interface HistorySource {
+  rows: AuditRow[];
+  total: number;
+  loading: boolean;
+  errorText: string | null;
 }
 
 /** Clearly labelled sample rows for Demo Mode. */
@@ -33,8 +36,8 @@ const DEMO_ROWS: Row[] = [
 
 const TYPE_LABEL: Record<TargetTypeName, string> = { CONTRACT: "Contract", SKILL_MD: "skill.md", CALLDATA: "Calldata" };
 
-export function AuditHistory({ address, demo }: { address: Address | undefined; demo: boolean }) {
-  const enabled = !demo && Boolean(address && GUARDIAN_KYA_ADDRESS);
+export function AuditHistory({ address, demo, source }: { address: Address | undefined; demo: boolean; source?: HistorySource }) {
+  const enabled = !demo && !source && Boolean(address && GUARDIAN_KYA_ADDRESS);
   const [copied, setCopied] = useState<Hex | null>(null);
 
   useEffect(() => {
@@ -74,7 +77,9 @@ export function AuditHistory({ address, demo }: { address: Address | undefined; 
 
   const rows: Row[] = demo
     ? DEMO_ROWS
-    : (audits.data?.[0] ?? [])
+    : source
+      ? source.rows
+      : (audits.data?.[0] ?? [])
         .map((r) => ({
           targetHash: r.targetHash,
           targetType: TARGET_TYPE_NAMES[r.targetType] ?? "CONTRACT",
@@ -84,8 +89,9 @@ export function AuditHistory({ address, demo }: { address: Address | undefined; 
         }))
         .reverse();
 
-  const loading = enabled && (count.isLoading || audits.isLoading);
-  const failed = enabled && (count.isError || audits.isError);
+  const loading = source && !demo ? source.loading : enabled && (count.isLoading || audits.isLoading);
+  const failed = source && !demo ? Boolean(source.errorText) : enabled && (count.isError || audits.isError);
+  const shownTotal = source ? String(source.total) : total.toString();
 
   return (
     <section aria-labelledby="history-title" className="border-t border-line pt-12">
@@ -97,20 +103,26 @@ export function AuditHistory({ address, demo }: { address: Address | undefined; 
           Verified Audit History
         </h2>
         <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
-          {demo ? "Demo data" : enabled ? `Latest ${rows.length} of ${total.toString()} on-chain` : ""}
+          {demo
+            ? "Demo data"
+            : enabled || (source && !source.loading && !source.errorText)
+              ? `${source ? "Read-only · " : ""}Latest ${rows.length} of ${shownTotal} on-chain`
+              : ""}
         </span>
       </div>
 
       {!demo && !address ? (
         <p className="border-y border-line py-8 text-[15px] text-ink-dim">Connect your wallet or look up an address to see its recorded audits.</p>
-      ) : !demo && !GUARDIAN_KYA_ADDRESS ? (
+      ) : !demo && !source && !GUARDIAN_KYA_ADDRESS ? (
         <p className="border-y border-line py-8 text-[15px] text-ink-dim">GuardianKYA is not deployed on this environment yet, so there is no on-chain history to read.</p>
       ) : loading ? (
         <div className="flex justify-center border-y border-line py-10 text-ink-dim">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
         </div>
       ) : failed ? (
-        <p className="border-y border-line py-8 text-[15px] text-danger">Could not read audit history from GuardianKYA. Retry in a moment.</p>
+        <p className="border-y border-line py-8 text-[15px] text-danger">
+          {source?.errorText ?? "Could not read audit history from GuardianKYA. Retry in a moment."}
+        </p>
       ) : rows.length === 0 ? (
         <p className="border-y border-line py-8 text-[15px] text-ink-dim">No verified audits recorded for this address yet.</p>
       ) : (
